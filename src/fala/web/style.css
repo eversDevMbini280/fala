@@ -1,0 +1,240 @@
+:root {
+  --bg: #0a0a14;
+  --surface: #12121f;
+  --border: #2a2a45;
+  --text: #e6e6f5;
+  --muted: #8d8db3;
+  --turquoise: #00f5d4;
+  --cyan: #00bbf9;
+  --violet: #9b5de5;
+  --rose: #f15bb5;
+  --aurore: linear-gradient(90deg, #00f5d4, #00bbf9, #9b5de5, #f15bb5);
+  --glow: 0 0 18px rgba(0, 187, 249, 0.35);
+  --radius: 12px;
+  --radius-small: 8px;
+  --mono: ui-monospace, "JetBrains Mono", "Fira Code", monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.title {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  background: var(--aurore);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.tagline {
+  margin: 0;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.toolbar {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.button {
+  padding: 12px 24px;
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: var(--aurore);
+  color: var(--bg);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: box-shadow 200ms ease, transform 200ms ease;
+}
+
+.button:hover:not(:disabled) {
+  box-shadow: var(--glow);
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--turquoise);
+  outline-offset: 2px;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+.search {
+  flex: 1 1 240px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 16px;
+}
+
+.search::placeholder {
+  color: var(--muted);
+}
+
+.search:focus-visible {
+  outline: none;
+  border-color: var(--cyan);
+  box-shadow: var(--glow);
+}
+
+.state {
+  margin: 0;
+  min-height: 24px;
+  color: var(--muted);
+}
+
+.state--done {
+  color: var(--turquoise);
+}
+
+.state--error {
+  color: #f87171;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: border-color 150ms ease;
+}
+
+.card:hover {
+  border-color: var(--cyan);
+}
+
+.card__name {
+  font-family: var(--mono);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.card__size {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.badge {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.risk {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.empty {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: 24px 16px;
+  }
+
+  .title {
+    font-size: 28px;
+  }
+
+  .card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name size"
+      "source risk";
+  }
+
+  .card__name {
+    grid-area: name;
+  }
+
+  .card__size {
+    grid-area: size;
+  }
+
+  .badge {
+    grid-area: source;
+    justify-self: start;
+  }
+
+  .risk {
+    grid-area: risk;
+    justify-self: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

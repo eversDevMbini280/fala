@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fala</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <header class="header">
+      <h1 class="title">Fala</h1>
+      <p class="tagline">Comprends ton disque avant de le nettoyer</p>
+    </header>
+
+    <section class="toolbar">
+      <button id="scan" class="button" type="button">Lancer un scan</button>
+      <input
+        id="q"
+        class="search"
+        type="search"
+        placeholder="Rechercher…"
+        aria-label="Rechercher un élément"
+      >
+    </section>
+
+    <p id="etat" class="state" role="status" aria-live="polite"></p>
+    <ul id="liste" class="list"></ul>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

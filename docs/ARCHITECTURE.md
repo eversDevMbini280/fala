@@ -19,7 +19,9 @@ src/fala/
 │   └── banner.py   logo de Fala
 ├── core/           logique métier, sans FastAPI ni Typer
 │   ├── scan_service.py
-│   └── cooling.py
+│   ├── cooling.py
+│   ├── database.py connexion et sessions (partagées par la CLI et le serveur)
+│   └── models.py   les tables (SQLAlchemy)
 ├── scanners/       une source par fichier
 │   ├── base.py     modèle commun (Scanner, ScannedItem)
 │   └── apt.py, snap.py, ...
@@ -27,8 +29,6 @@ src/fala/
 │   ├── main.py     assemble l'application, gère les erreurs
 │   ├── routes.py   les routes /api
 │   ├── schemas.py  le JSON qui sort (Pydantic)
-│   ├── models.py   les tables (SQLAlchemy)
-│   ├── database.py connexion et sessions
 │   ├── security.py hôte, origine, jeton
 │   └── jobs.py     scans en tâche de fond
 └── web/
