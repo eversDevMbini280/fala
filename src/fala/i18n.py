@@ -19,6 +19,7 @@ MESSAGES: dict[str, dict[str, str]] = {
     "cli.scan.running": {"fr": "Analyse en cours...", "en": "Scanning..."},
     "cli.scan.name": {"fr": "Nom", "en": "Name"},
     "cli.scan.source": {"fr": "Source", "en": "Source"},
+    "cli.scan.category": {"fr": "Catégorie", "en": "Category"},
     "cli.scan.size": {"fr": "Taille (Ko)", "en": "Size (KB)"},
     "cli.scan.done": {
         "fr": "{count} éléments trouvés.",
@@ -26,6 +27,14 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
     "cli.serve.interface": {"fr": "Interface : ", "en": "Interface: "},
     "cli.serve.stop": {"fr": "Ctrl+C pour arrêter.", "en": "Ctrl+C to stop."},
+    "cli.results": {
+        "fr": "{count} résultat(s).",
+        "en": "{count} result(s).",
+    },
+    "cli.search.empty": {
+        "fr": "Rien trouvé. As-tu lancé [cyan]fala scan[/cyan] ?",
+        "en": "Nothing found. Did you run [cyan]fala scan[/cyan]?",
+    },
     "error.host": {"fr": "Hôte refusé", "en": "Host refused"},
     "error.origin": {"fr": "Origine refusée", "en": "Origin refused"},
     "error.token": {"fr": "Jeton invalide", "en": "Invalid token"},
