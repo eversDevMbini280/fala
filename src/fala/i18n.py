@@ -39,6 +39,33 @@ MESSAGES: dict[str, dict[str, str]] = {
     "error.origin": {"fr": "Origine refusée", "en": "Origin refused"},
     "error.token": {"fr": "Jeton invalide", "en": "Invalid token"},
     "error.scan_unknown": {"fr": "Scan inconnu", "en": "Unknown scan"},
+    "cli.top.temperature": {
+        "fr": "Température : {value}",
+        "en": "Temperature: {value}",
+    },
+    "cli.top.unknown": {"fr": "indisponible ici", "en": "unavailable here"},
+    "cli.top.cpu": {"fr": "CPU %", "en": "CPU %"},
+    "cli.top.pid": {"fr": "PID", "en": "PID"},
+    "cli.top.process": {"fr": "Processus", "en": "Process"},
+    "cli.cool.no_culprit": {
+        "fr": "Aucun processus coupable. Si le PC chauffe quand même,",
+        "en": "No guilty process. If the PC still heats up,",
+    },
+    "cli.cool.hardware": {
+        "fr": "regarde le matériel : ventilateur, poussière, pâte thermique.",
+        "en": "look at the hardware: fan, dust, thermal paste.",
+    },
+    "cli.cool.choice": {
+        "fr": "{name} (PID {pid}) {cpu} % CPU\n"
+        "[b] baisser la priorité, [p] pause, [f] fermer, [i] ignorer",
+        "en": "{name} (PID {pid}) {cpu} % CPU\n"
+        "[b] lower priority, [p] pause, [f] close, [i] ignore",
+    },
+    "cli.cool.confirm_close": {
+        "fr": "Le travail non enregistré sera perdu. Fermer ?",
+        "en": "Unsaved work will be lost. Close it?",
+    },
+    "cli.cool.failed": {"fr": "Impossible : {error}", "en": "Cannot do it: {error}"},
 }
 
 

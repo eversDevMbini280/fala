@@ -166,6 +166,72 @@ def serve(
     )
 
 
+@app.command()
+def top(count: int = typer.Option(10, help="Nombre de processus / processes")) -> None:
+    """Show the processes that use the most CPU.
+    Montre les processus qui consomment le plus de processeur.
+    """
+    from fala.core import cooling
+
+    lang = get_lang()
+    temperature = cooling.cpu_temperature()
+    value = f"{temperature:.0f} °C" if temperature else t("cli.top.unknown", lang)
+    console.print(t("cli.top.temperature", lang, value=value))
+    table = Table(
+        t("cli.top.cpu", lang),
+        t("cli.top.pid", lang),
+        t("cli.top.process", lang),
+    )
+    for hog in cooling.top_processes(count):
+        table.add_row(f"{hog.cpu:.0f}", str(hog.pid), hog.name)
+    console.print(table)
+
+
+@app.command()
+def cool(
+    threshold: int = typer.Option(20, help="Seuil CPU en % / CPU threshold"),
+) -> None:
+    """Offer to calm the processes that heat the PC.
+    Propose de calmer les processus qui font chauffer le PC.
+    """
+    import psutil
+    from rich.markup import escape
+
+    from fala.core import cooling
+
+    lang = get_lang()
+    hogs = cooling.top_processes(10)
+    culprits = [
+        hog
+        for hog in hogs
+        if hog.cpu >= threshold and not cooling.is_protected(hog.proc)
+    ]
+    if not culprits:
+        console.print(t("cli.cool.no_culprit", lang))
+        console.print(t("cli.cool.hardware", lang))
+        return
+    for hog in culprits:
+        console.print(
+            t(
+                "cli.cool.choice",
+                lang,
+                name=escape(hog.name),
+                pid=hog.pid,
+                cpu=f"{hog.cpu:.0f}",
+            )
+        )
+        choice = typer.prompt("", default="i")
+        try:
+            if choice == "b":
+                cooling.lower_priority(hog.proc)
+            elif choice == "p":
+                cooling.pause(hog.proc)
+            elif choice == "f" and typer.confirm(t("cli.cool.confirm_close", lang)):
+                cooling.close(hog.proc)
+        except psutil.Error as exc:
+            console.print(t("cli.cool.failed", lang, error=exc))
+
+
 def waka() -> None:
     """Shortcut: same as `fala serve`.
     Raccourci : équivaut à `fala serve`.
