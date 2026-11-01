@@ -6,12 +6,15 @@ from __future__ import annotations
 
 import threading
 import webbrowser
+from importlib.metadata import PackageNotFoundError, version
 from typing import TYPE_CHECKING
 
 import typer
 from rich.console import Console
 from rich.table import Table
+from rich.text import Text
 
+from fala.cli.banner import MUTED, print_banner
 from fala.i18n import resolve_lang, t
 
 if TYPE_CHECKING:
@@ -21,6 +24,15 @@ app = typer.Typer(help="Fala : comprends ton disque avant de le nettoyer.")
 console = Console()
 
 _chosen = {"lang": "en"}
+
+MENU = (
+    ("1", "scan", "cli.menu.scan"),
+    ("2", "search", "cli.menu.search"),
+    ("3", "find", "cli.menu.find"),
+    ("4", "top", "cli.menu.top"),
+    ("5", "cool", "cli.menu.cool"),
+    ("6", "serve", "cli.menu.serve"),
+)
 
 
 def set_lang(lang: str) -> None:
@@ -37,9 +49,19 @@ def get_lang() -> str:
     return _chosen["lang"]
 
 
+def app_version() -> str:
+    """Version of the installed package, or the source default.
+    Version du paquet installé, ou celle du code source.
+    """
+    try:
+        return version("le-fala")
+    except PackageNotFoundError:
+        return "0.1.0"
+
+
 def show_items(items: list[Item]) -> None:
-    """Print items as a table, biggest size last column.
-    Affiche les éléments en tableau, la taille en dernière colonne.
+    """Print items as a table, sizes in the last column.
+    Affiche les éléments en tableau, tailles en dernière colonne.
     """
     lang = get_lang()
     table = Table(
@@ -58,41 +80,22 @@ def show_items(items: list[Item]) -> None:
     console.print(table)
 
 
-@app.callback(invoke_without_command=True)
-def home(
-    ctx: typer.Context,
-    lang: str = typer.Option(None, "--lang", help="fr ou en / fr or en"),
-) -> None:
-    """Show the welcome screen when `fala` is typed alone.
-    Affiche l'accueil quand on tape juste `fala`.
+def run_scan() -> None:
+    """Scan the machine and store the result.
+    Analyse la machine et enregistre le résultat.
     """
-    set_lang(resolve_lang(lang))
-    if ctx.invoked_subcommand is None:
-        console.print(f"[bold]Fala[/bold] : {t('cli.tagline', get_lang())}")
-        console.print(t("cli.hint", get_lang()))
-
-
-@app.command()
-def scan() -> None:
-    """Full read-only scan, stored for search and find.
-    Analyse complète, en lecture seule, enregistrée pour search et find.
-    """
-    from fala.core.scan_service import run_scan
+    from fala.core.scan_service import run_scan as scan_machine
     from fala.core.storage import save_scan
 
     with console.status(t("cli.scan.running", get_lang())):
-        items = run_scan()
+        items = scan_machine()
         save_scan(items)
     items.sort(key=lambda item: item.size or 0, reverse=True)
     show_items(items[:15])
     console.print(t("cli.scan.done", get_lang(), count=len(items)))
 
 
-@app.command()
-def search(
-    text: str,
-    limit: int = typer.Option(20, help="Nombre de résultats / number of results"),
-) -> None:
+def run_search(text: str, limit: int = 20) -> None:
     """Look for an item by name in the last scan.
     Cherche un élément par son nom dans le dernier scan.
     """
@@ -111,13 +114,8 @@ def search(
         console.print(t("cli.search.empty", get_lang()))
 
 
-@app.command()
-def find(
-    large: int | None = typer.Option(
-        None, help="Taille minimale en Mo / min size in MB"
-    ),
-    category: str | None = typer.Option(None, help="application, perso..."),
-    limit: int = typer.Option(20, help="Nombre de résultats / number of results"),
+def run_find(
+    large: int | None = None, category: str | None = None, limit: int = 20
 ) -> None:
     """List items of the last scan that match a filter.
     Liste les éléments du dernier scan qui correspondent à un filtre.
@@ -139,35 +137,7 @@ def find(
     console.print(t("cli.results", get_lang(), count=len(rows)))
 
 
-@app.command()
-def serve(
-    port: int = typer.Option(8765, help="Port local / local port"),
-    open_browser: bool = typer.Option(
-        True, "--open/--no-open", help="Ouvrir le navigateur / open the browser"
-    ),
-) -> None:
-    """Start the local server and print its URL.
-    Lance le serveur local et affiche l'URL.
-    """
-    import uvicorn
-
-    from fala.server.security import TOKEN
-
-    url = f"http://127.0.0.1:{port}/?token={TOKEN}"
-    console.print(
-        f"{t('cli.serve.interface', get_lang())}[link={url}]{url}[/link]",
-        soft_wrap=True,
-    )
-    console.print(t("cli.serve.stop", get_lang()))
-    if open_browser:
-        threading.Timer(1.0, webbrowser.open, args=[url]).start()
-    uvicorn.run(
-        "fala.server.main:app", host="127.0.0.1", port=port, log_level="warning"
-    )
-
-
-@app.command()
-def top(count: int = typer.Option(10, help="Nombre de processus / processes")) -> None:
+def run_top(count: int = 10) -> None:
     """Show the processes that use the most CPU.
     Montre les processus qui consomment le plus de processeur.
     """
@@ -187,10 +157,7 @@ def top(count: int = typer.Option(10, help="Nombre de processus / processes")) -
     console.print(table)
 
 
-@app.command()
-def cool(
-    threshold: int = typer.Option(20, help="Seuil CPU en % / CPU threshold"),
-) -> None:
+def run_cool(threshold: int = 20) -> None:
     """Offer to calm the processes that heat the PC.
     Propose de calmer les processus qui font chauffer le PC.
     """
@@ -230,6 +197,161 @@ def cool(
                 cooling.close(hog.proc)
         except psutil.Error as exc:
             console.print(t("cli.cool.failed", lang, error=exc))
+
+
+def run_serve(port: int = 8765, open_browser: bool = True) -> None:
+    """Start the local server and print its URL.
+    Lance le serveur local et affiche l'URL.
+    """
+    import uvicorn
+
+    from fala.server.security import TOKEN
+
+    lang = get_lang()
+    url = f"http://127.0.0.1:{port}/?token={TOKEN}"
+    console.print(
+        f"{t('cli.serve.interface', lang)}[link={url}]{url}[/link]", soft_wrap=True
+    )
+    console.print(t("cli.serve.stop", lang))
+    if open_browser:
+        threading.Timer(1.0, webbrowser.open, args=[url]).start()
+    uvicorn.run(
+        "fala.server.main:app", host="127.0.0.1", port=port, log_level="warning"
+    )
+
+
+def print_menu() -> None:
+    """Print the numbered menu, one line per command.
+    Affiche le menu numéroté, une ligne par commande.
+    """
+    lang = get_lang()
+    for number, name, key in MENU:
+        line = Text("  ")
+        line.append(f"[{number}]", style="bold cyan")
+        line.append(f"  {name:<6}", style="bold white")
+        line.append("  =>  ", style="bold cyan")
+        line.append(t(key, lang), style=MUTED)
+        console.print(line)
+
+
+def print_home() -> None:
+    """Print the banner, the badge and the menu.
+    Affiche la bannière, le bandeau et le menu.
+    """
+    lang = get_lang()
+    print_banner(console)
+    console.print(Text(t("cli.tagline", lang), style=f"italic {MUTED}"))
+    label = f"Fala v{app_version()} · 100 % Local"
+    side = "═" * max(1, (46 - len(label)) // 2)
+    console.print(Text(f"« {side} {label} {side} »", style="bold cyan"))
+    console.print()
+    print_menu()
+    console.print()
+
+
+def menu_loop() -> None:
+    """Ask for a number and run the matching command, until empty input.
+    Demande un numéro et lance la commande correspondante, jusqu'à une saisie vide.
+    """
+    lang = get_lang()
+    while True:
+        answer = console.input("[bold cyan]\\[>][/bold cyan] ").strip()
+        if not answer or answer in {"q", "quit"}:
+            return
+        if answer == "1":
+            run_scan()
+        elif answer == "2":
+            text = console.input(f"{t('cli.menu.ask_search', lang)} ").strip()
+            if text:
+                run_search(text)
+        elif answer == "3":
+            raw = console.input(f"{t('cli.menu.ask_large', lang)} ").strip()
+            run_find(large=int(raw) if raw.isdigit() else None)
+        elif answer == "4":
+            run_top()
+        elif answer == "5":
+            run_cool()
+        elif answer == "6":
+            run_serve()
+        console.print()
+
+
+@app.callback(invoke_without_command=True)
+def home(
+    ctx: typer.Context,
+    lang: str = typer.Option(None, "--lang", help="fr ou en / fr or en"),
+) -> None:
+    """Show the welcome screen when `fala` is typed alone.
+    Affiche l'accueil quand on tape juste `fala`.
+    """
+    set_lang(resolve_lang(lang))
+    if ctx.invoked_subcommand is None:
+        print_home()
+        menu_loop()
+
+
+@app.command()
+def scan() -> None:
+    """Full read-only scan, stored for search and find.
+    Analyse complète, en lecture seule, enregistrée pour search et find.
+    """
+    run_scan()
+
+
+@app.command()
+def search(
+    text: str,
+    limit: int = typer.Option(20, help="Nombre de résultats / number of results"),
+) -> None:
+    """Look for an item by name in the last scan.
+    Cherche un élément par son nom dans le dernier scan.
+    """
+    run_search(text, limit)
+
+
+@app.command()
+def find(
+    large: int | None = typer.Option(
+        None, help="Taille minimale en Mo / min size in MB"
+    ),
+    category: str | None = typer.Option(None, help="application, perso..."),
+    limit: int = typer.Option(20, help="Nombre de résultats / number of results"),
+) -> None:
+    """List items of the last scan that match a filter.
+    Liste les éléments du dernier scan qui correspondent à un filtre.
+    """
+    run_find(large, category, limit)
+
+
+@app.command()
+def top(count: int = typer.Option(10, help="Nombre de processus / processes")) -> None:
+    """Show the processes that use the most CPU.
+    Montre les processus qui consomment le plus de processeur.
+    """
+    run_top(count)
+
+
+@app.command()
+def cool(
+    threshold: int = typer.Option(20, help="Seuil CPU en % / CPU threshold"),
+) -> None:
+    """Offer to calm the processes that heat the PC.
+    Propose de calmer les processus qui font chauffer le PC.
+    """
+    run_cool(threshold)
+
+
+@app.command()
+def serve(
+    port: int = typer.Option(8765, help="Port local / local port"),
+    open_browser: bool = typer.Option(
+        True, "--open/--no-open", help="Ouvrir le navigateur / open the browser"
+    ),
+) -> None:
+    """Start the local server and print its URL.
+    Lance le serveur local et affiche l'URL.
+    """
+    run_serve(port, open_browser)
 
 
 def waka() -> None:
