@@ -1,0 +1,150 @@
+# Spécification de Fala (v1)
+
+Ce document fixe ce que Fala fait, pour qui, et à quoi on reconnaîtra qu'il est fini.
+La roadmap détaillée est `docs/GUIDE_FALA.md` (22 étapes). L'architecture est dans
+`docs/ARCHITECTURE.md`, le visuel dans `docs/DESIGN.md`.
+
+## Objectif
+
+Montrer ce qui occupe le disque, expliquer à quoi chaque élément sert et son niveau de
+risque, puis laisser l'utilisateur décider. Fala ne cherche pas à nettoyer plus vite :
+il cherche à éviter la suppression faite au hasard.
+
+## Non-objectifs
+
+- Pas de service en ligne : Fala lit le disque local, un serveur distant ne le peut pas.
+- Pas de compte, pas de synchronisation, pas de télémétrie.
+- Pas de nettoyage automatique en v1.
+
+## Publics
+
+- **Débutants** : messages clairs, risque visible, rien d'irréversible par défaut.
+- **Experts** : options longues (`--large`, `--category`, `--limit`), filtres, sorties
+  lisibles dans un terminal de 80 colonnes.
+
+Un seul outil sert les deux : la différence se joue dans les options, pas dans deux
+interfaces séparées.
+
+## Périmètre de la v1
+
+**Dedans**
+
+- Scan Linux en lecture seule : paquets apt, snap, flatpak, caches et gros fichiers.
+- Enregistrement du dernier scan en SQLite, pour que `search` et `find` répondent vite.
+- Niveau de risque par élément, affiché en badge dans le terminal et sur la page.
+- Interface web locale : lancer un scan, suivre son avancement, chercher, filtrer.
+- Commandes : `fala`, `fala scan`, `fala search`, `fala find`, `fala top`, `fala cool`,
+  `fala serve`, `waka`.
+- Tests automatiques (sécurité de l'API, refroidissement) et CI sur trois systèmes.
+
+**Dehors, avec la version prévue**
+
+| Fonction | Version |
+|---|---|
+| Catégories par extension et fiches « c'est quoi ça ? » (`knowledge/`) | v0.2 |
+| `fala info <nom>` | v0.2 |
+| `fala find --duplicates` et `--old` | v0.3 |
+| `fala clean` avec `--dry-run`, puis `fala undo` | v0.4 |
+| Scanners macOS (`/Applications`, Homebrew) et Windows | annexe, après la v1 |
+
+La suppression ne branche jamais avant la v0.4 : plan d'abord, application ensuite,
+toujours via la corbeille, toujours avec journal.
+
+## Langues
+
+- Interface : français et anglais. Ordre de choix : option `--lang`, variable
+  `FALA_LANG`, langue du système, sinon anglais. Côté web : en-tête `X-Fala-Lang`.
+- Messages sortis de `src/fala/i18n.py`, jamais écrits en dur dans une route.
+- Code : identifiers, noms de fichiers et de fonctions en anglais.
+- Commentaires et docstrings : version anglaise, puis la traduction française juste en
+  dessous, dans le même bloc.
+
+```python
+def run_scan() -> list[ScannedItem]:
+    """Run every scanner available on this machine.
+    Lance tous les scanners disponibles sur cette machine.
+    """
+    # Skip sources this system doesn't have.
+    # On ignore les sources absentes de ce système.
+```
+
+## Systèmes
+
+- v1 : Linux (Ubuntu et dérivés en priorité).
+- macOS et Windows : hors v1, traités en annexe. Un scanner par système, `available()`
+  décide, le reste du code ne change pas.
+- La CI tourne malgré tout sur Linux, macOS et Windows dès l'étape 15 du guide.
+
+## Données et vie privée
+
+- SQLite dans `~/.local/share/fala` (platformdirs), hors du projet.
+- Un seul scan conservé : le nouveau remplace l'ancien.
+- `FALA_DATA_DIR` redirige la base, pour les tests.
+- Aucune donnée ne quitte la machine. Aucun appel réseau sortant.
+- Une base, un jeton ou un secret ne vont jamais dans Git.
+
+## Sécurité
+
+- Server sur `127.0.0.1` uniquement, jamais `0.0.0.0`.
+- Jeton neuf à chaque `fala serve` (`secrets.token_urlsafe`), comparé avec
+  `compare_digest`.
+- Trois contrôles dans cet ordre : `Host`, puis `Origin`, puis jeton.
+- `docs_url`, `redoc_url` et `openapi_url` désactivés.
+- Côté page : `textContent` seulement, jamais `innerHTML` avec des données.
+- Erreurs au format unique : statut + nom anglais stable + message traduit.
+
+## Terminal
+
+- Typer pour les commandes, rich pour les tableaux et les couleurs.
+- Bannière néon au lancement (`reference/banner.py`, palette Aurore).
+- Tableaux : nom, source, catégorie, taille ; tri du plus gros au plus petit.
+- Une commande qui ne trouve rien le dit et propose l'étape suivante
+  (« As-tu lancé `fala scan` ? »).
+
+## Web
+
+- HTML + JavaScript purs, aucun framework.
+- Palette et composants de `docs/DESIGN.md` (fond `#0a0a14`, dégradé Aurore).
+- La page ne contient aucune donnée : elle lit le jeton dans l'URL, le range dans
+  `sessionStorage`, puis le retire de la barre d'adresse.
+- Parle au serveur uniquement par `/api`, avec l'en-tête `X-Fala-Token`.
+
+## Distribution
+
+- Code public sur GitHub, licence MIT.
+- Paquet PyPI `le-fala` (le nom `fala` est pris), module `fala`.
+- Trois commandes déclarées : `fala`, `waka`, `le-fala`.
+
+## Contraintes
+
+- Python >= 3.12, uv pour l'environnement et le build.
+- Pas de dépendance ajoutée sans accord.
+- `uv run ruff check .`, `uv run ruff format .` et `uv run pytest -q` passent avant
+  chaque proposition de commit.
+- Un commit par étape, message en français à l'impératif.
+
+## Critères de réussite
+
+La check-list finale du guide, en entier :
+
+- [ ] Les 22 étapes du guide sont faites, dans l'ordre.
+- [ ] Les tests passent sur Linux, macOS et Windows.
+- [ ] Le README a son GIF, son tableau de commandes et son schéma Mermaid.
+- [ ] `LICENSE` (MIT) et `CONTRIBUTING.md` sont dans le dépôt.
+- [ ] Le paquet est publié sur PyPI.
+- [ ] `uvx le-fala` fonctionne sur un PC vierge.
+
+## Décisions prises sur les incohérences du guide
+
+1. **La CLI n'importe rien du serveur.** Le guide fait appeler `fala.server.jobs` par
+   `scan`, `search` et `find`, ce qui contredit la règle `cli → core → scanners`.
+   Décision : la persistance du scan va dans `core/`, et le serveur comme la CLI
+   l'appellent. `database.py` et `models.py` descendent donc dans `core/` ; `server/`
+   les importe, ce que la règle de sens unique autorise. `ARCHITECTURE.md` sera mis à
+   jour à l'étape concernée.
+2. **Version de `uv_build`.** On garde la version écrite par `uv init` sur la machine
+   (`>=0.12.23,<0.13.0`), pas celle du guide (`>=0.11.7,<0.12.0`). Un build qui
+   contredit l'outil installé casse au pire moment, celui de la publication.
+3. **Pas de faux risque.** `risk` ne vaut plus `"orange"` pour tout le monde. En v1 la
+   colonne existe mais reste à `"inconnu"`, et l'interface affiche « à évaluer » en
+   couleur atténuée. La v0.2 remplira la colonne avec de vraies règles.

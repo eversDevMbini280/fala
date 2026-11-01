@@ -1,0 +1,8 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["docs/ARCHITECTURE.md", "docs/DESIGN.md"],
+  "permission": {
+    "edit": "ask",
+    "bash": "ask"
+  }
+}
