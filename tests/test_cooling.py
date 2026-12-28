@@ -122,8 +122,9 @@ def test_browser_of_the_page_is_protected() -> None:
     Le programme à l'autre bout de la connexion est laissé tranquille.
     """
     code = (
-        "import socket, sys, time;"
+        "import os, socket, sys, time;"
         "s = socket.create_connection(('127.0.0.1', int(sys.argv[1])));"
+        "s.sendall(str(os.getpid()).encode());"
         "time.sleep(60)"
     )
     with socket.create_server(("127.0.0.1", 0)) as server:
@@ -133,9 +134,13 @@ def test_browser_of_the_page_is_protected() -> None:
         try:
             link, (_, client_port) = server.accept()
             with link:
+                link.settimeout(20)
+                # On Windows, the venv python only starts another process.
+                # Sous Windows, le python du venv ne fait que lancer un autre processus.
+                caller = int(link.recv(20))
                 browser = browser_pids(client_port)
-                assert is_protected(psutil.Process(child.pid), browser)
-                assert browser
+                assert caller in browser
+                assert is_protected(psutil.Process(caller), browser)
         finally:
             child.kill()
             child.wait(timeout=10)
