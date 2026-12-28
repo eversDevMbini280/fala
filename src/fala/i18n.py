@@ -9,8 +9,8 @@ LANGS = ("fr", "en")
 
 MESSAGES: dict[str, dict[str, str]] = {
     "cli.tagline": {
-        "fr": "comprends ton disque avant de le nettoyer",
-        "en": "understand your disk before you clean it",
+        "fr": "comprends ton PC avant d'y toucher",
+        "en": "understand your PC before you touch it",
     },
     "cli.hint": {
         "fr": "Tape [cyan]fala --help[/cyan] pour voir les commandes.",

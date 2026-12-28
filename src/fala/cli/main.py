@@ -21,7 +21,7 @@ from fala.i18n import resolve_lang, t
 if TYPE_CHECKING:
     from fala.core.models import Item
 
-app = typer.Typer(help="Fala : comprends ton disque avant de le nettoyer.")
+app = typer.Typer(help="Fala : comprends ton PC avant d'y toucher.")
 console = Console()
 
 _chosen = {"lang": "en"}

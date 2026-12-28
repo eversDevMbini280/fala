@@ -3,7 +3,7 @@
 
 const TEXTS = {
   fr: {
-    tagline: "Comprends ton disque avant de le nettoyer",
+    tagline: "Comprends ton PC avant d'y toucher",
     browserLink: "Ouvrir dans le navigateur",
     scan: "Lancer un scan",
     top: "Top CPU",
@@ -25,7 +25,7 @@ const TEXTS = {
     httpError: "Erreur {status}",
   },
   en: {
-    tagline: "Understand your disk before you clean it",
+    tagline: "Understand your PC before you touch it",
     browserLink: "Open in the browser",
     scan: "Run a scan",
     top: "Top CPU",

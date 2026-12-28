@@ -74,7 +74,7 @@ def make_banner() -> None:
     image = Image.new("RGB", (1400, 420), BACKGROUND)
     draw_word(image, 230)
     draw = ImageDraw.Draw(image)
-    subtitle = "Comprends ton disque avant de le nettoyer."
+    subtitle = "Comprends ton PC avant d'y toucher."
     typeface = font(28)
     box = draw.textbbox((0, 0), subtitle, font=typeface)
     x = (image.width - (box[2] - box[0])) // 2
