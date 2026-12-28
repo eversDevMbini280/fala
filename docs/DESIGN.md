@@ -7,7 +7,7 @@
 | Surface (cartes) | #12121f |
 | Bordure | #2a2a45 |
 | Texte | #e6e6f5 |
-| Texte atténué | #8d8db3 |
+| Texte atténué | #9d9dc0 (page), #8d8db3 (terminal) |
 | Turquoise | #00f5d4 |
 | Cyan | #00bbf9 |
 | Violet | #9b5de5 |
@@ -23,7 +23,7 @@ La bannière du terminal utilise la palette « sunset » (voir section 7).
   --surface: #12121f;
   --border: #2a2a45;
   --text: #e6e6f5;
-  --muted: #8d8db3;
+  --muted: #9d9dc0;
   --turquoise: #00f5d4;
   --cyan: #00bbf9;
   --violet: #9b5de5;
@@ -34,12 +34,18 @@ La bannière du terminal utilise la palette « sunset » (voir section 7).
   --mono: ui-monospace, "JetBrains Mono", "Fira Code", monospace;
 }
 
+## Page web
+- Une phrase en haut de chaque section donne la réponse, puis viennent les détails.
+- Quatre onglets : Disque, Processeur, Doublons, Historique.
+- Disque : barre par risque ou par source, liste des éléments, fiche à côté (dessous sur
+  téléphone).
+
 ## Composants
-- Titre : dégradé Aurore (background-clip: text).
-- Bouton principal : fond dégradé Aurore, glow au survol, bord turquoise au focus.
-- Carte / ligne de liste : surface, bordure fine, bordure cyan au survol.
-- Badge de risque : pastille colorée avec texte (jamais la couleur seule).
-- Barre de recherche : fond surface, bordure cyan au focus.
+- Bouton principal : fond dégradé Aurore, texte sombre, lueur au survol. Un seul par écran.
+- Autre bouton : surface, bordure fine, cyan au survol. Action risquée : texte rouge.
+- Risque : pastille colorée avec texte (jamais la couleur seule).
+- Élément choisi : fond relevé, trait turquoise à gauche.
+- Couleurs : seulement les variables de `style.css`, dont `--tone` par risque et par source.
 
 ## Terminal
 - Bannière « Fala » en italique, dégradé Aurore avec ombre (voir section 7).

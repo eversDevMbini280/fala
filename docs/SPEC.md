@@ -52,7 +52,8 @@ interfaces séparées.
   installé à la main ». Fala affiche des commandes propres, mais ne les lance jamais.
 - Doublons : fichiers au contenu identique, avec la commande à part `fala duplicates`.
 - Rapport du dernier scan, avec export HTML et CSV.
-- Interface web locale : lancer un scan, suivre son avancement, chercher, filtrer.
+- Interface web locale : elle fait tout ce que font les commandes, y compris calmer un
+  processus. Quatre sections : Disque, Processeur, Doublons, Historique.
 - Commandes : `fala`, `fala scan`, `fala search`, `fala find`, `fala top`, `fala cool`,
   `fala report`, `fala duplicates`, `fala serve`, `waka`.
 - Tests automatiques (sécurité de l'API, refroidissement) et CI sur trois systèmes.
@@ -115,6 +116,10 @@ def run_scan() -> list[ScannedItem]:
 - Jeton neuf à chaque `fala serve` (`secrets.token_urlsafe`), comparé avec
   `compare_digest`.
 - Trois contrôles dans cet ordre : `Host`, puis `Origin`, puis jeton.
+- Agir sur un processus depuis la page : le serveur vérifie qu'il s'agit du même processus,
+  refuse les processus protégés et le navigateur de la page. Fermer demande confirmation.
+- En-têtes `Content-Security-Policy` et `X-Content-Type-Options` : aucun autre site ne peut
+  encadrer la page.
 - `docs_url`, `redoc_url` et `openapi_url` désactivés.
 - Côté page : `textContent` seulement, jamais `innerHTML` avec des données.
 - Erreurs au format unique : statut + nom anglais stable + message traduit.

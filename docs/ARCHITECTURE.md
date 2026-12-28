@@ -34,7 +34,11 @@ src/fala/
 │   └── jobs.py     scans en tâche de fond
 └── web/
     ├── index.html
-    ├── app.js
+    ├── texts.js    tous les textes (fr et en)
+    ├── tools.js    éléments, formats, appels au serveur
+    ├── disk.js     section Disque
+    ├── activity.js sections Processeur, Doublons, Historique
+    ├── app.js      onglets, langue, démarrage
     └── style.css
 tests/              pytest, base temporaire via FALA_DATA_DIR
 

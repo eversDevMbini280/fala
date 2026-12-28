@@ -69,7 +69,8 @@ uv run fala cool --threshold 95
 `top` affiche la température quand elle est disponible et les processus les
 plus actifs. `cool` protège Fala, son terminal, les processus système et les
 processus appartenant à un autre utilisateur. Fermer un processus peut perdre
-du travail non enregistré ; une confirmation est demandée.
+du travail non enregistré ; une confirmation est demandée. Si un processus est en
+pause, `cool` propose d'abord de le reprendre.
 
 ## Interface web locale
 
@@ -81,6 +82,22 @@ Le serveur écoute uniquement sur `127.0.0.1`. Fala affiche une URL contenant un
 jeton local ; ne partage pas cette URL. `fala serve` peut ouvrir le navigateur
 automatiquement.
 
+Tout ce que fait le terminal se fait aussi dans la page :
+
+| Commande | Dans la page |
+|---|---|
+| `fala scan` | bouton « Analyser » |
+| `fala search` | recherche de la section « Disque » |
+| `fala find` | bouton « Filtres » : taille minimale et catégorie |
+| `fala report` | choix « Par source », et les exports sous la liste |
+| `fala duplicates` | section « Doublons » |
+| `fala top` | section « Processeur » |
+| `fala cool` | « Ralentir », « Mettre en pause », « Reprendre », « Fermer » |
+| `--lang` | choix de la langue, en haut |
+
+Fala refuse d'agir sur lui-même, sur le système, sur les processus d'un autre utilisateur et
+sur le navigateur qui affiche la page. Fermer demande toujours une confirmation.
+
 ## Langue
 
 Français et anglais sont disponibles :
@@ -91,7 +108,7 @@ uv run fala --lang en scan
 FALA_LANG=en uv run fala top
 ```
 
-La page web et les exports suivent la langue du navigateur.
+La page web suit la langue du navigateur ; tu peux la changer en haut de la page.
 
 ## Fiches et risque
 

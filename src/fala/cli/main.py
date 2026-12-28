@@ -212,6 +212,13 @@ def run_cool(threshold: int = 20) -> None:
     from fala.core import cooling
 
     lang = get_lang()
+    for hog in cooling.paused_processes():
+        console.print(t("cli.cool.paused", lang, name=escape(hog.name), pid=hog.pid))
+        if typer.prompt("", default="i") == "r":
+            try:
+                cooling.resume(hog.proc)
+            except psutil.Error as exc:
+                console.print(t("cli.cool.failed", lang, error=exc))
     hogs = cooling.top_processes(10)
     culprits = [
         hog

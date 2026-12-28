@@ -4,14 +4,16 @@ Routes de l'API, montées sous /api.
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+import psutil
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from fala.core import cooling
 from fala.core.cards import CARDS
 from fala.core.database import get_db
-from fala.core.models import Item, TimelineEvent
+from fala.core.models import Item, Scan, TimelineEvent
 from fala.core.report import build_report
 from fala.core.report_export import render_csv, render_html
 from fala.core.system_info import collect_system_info
@@ -23,6 +25,8 @@ from .schemas import (
     CpuOut,
     DuplicatesStateOut,
     ItemOut,
+    ProcessActionIn,
+    ProcessActionOut,
     ProcessOut,
     ReportOut,
     ScanStartedOut,
@@ -69,6 +73,8 @@ def list_items(
     category: str | None = None,
     q: str | None = None,
     large: int | None = None,
+    source: str | None = None,
+    risk: str | None = None,
 ) -> list[ItemOut]:
     """List the items of the last scan, biggest first.
     Liste les éléments du dernier scan, du plus gros au plus petit.
@@ -76,6 +82,10 @@ def list_items(
     query = select(Item)
     if category:
         query = query.where(Item.category == category)
+    if source:
+        query = query.where(Item.source == source)
+    if risk:
+        query = query.where(Item.risk == risk)
     if q:
         query = query.where(Item.name.ilike(f"%{q}%"))
     if large:
@@ -119,6 +129,7 @@ def report(db: DbSession) -> ReportOut:
         ],
         largest=result.largest,
         timeline_count=result.timeline_count,
+        risks=result.risks,
     )
 
 
@@ -141,11 +152,13 @@ def report_csv(db: DbSession, request: Request) -> PlainTextResponse:
 
 
 @router.post("/duplicates", response_model=ScanStartedOut)
-def start_duplicates() -> ScanStartedOut:
+def start_duplicates(
+    min_size: Annotated[float, Query(ge=0, allow_inf_nan=False)] = 1,
+) -> ScanStartedOut:
     """Start a search for identical files in the background.
     Lance une recherche de fichiers identiques en tâche de fond.
     """
-    return ScanStartedOut(job_id=jobs.start_duplicates())
+    return ScanStartedOut(job_id=jobs.start_duplicates(min_size))
 
 
 @router.get("/duplicates/{job_id}", response_model=DuplicatesStateOut)
@@ -161,44 +174,73 @@ def duplicates_state(job_id: str, request: Request) -> DuplicatesStateOut:
 
 @router.get("/system", response_model=SystemInfoOut)
 def system_info(db: DbSession) -> SystemInfoOut:
-    """Return local facts for the audit header."""
-    facts = collect_system_info()
-    trash = list(db.scalars(select(Item).where(Item.source == "trash")).all())
-    return SystemInfoOut(
-        **facts,
-        trash_size=sum(item.size or 0 for item in trash),
-        trash_count=len(trash),
-    )
-
-
-def _cpu_report() -> CpuOut:
-    """Build a safe, read-only CPU report.
-    Construit un rapport CPU sûr et en lecture seule.
+    """Return the disk space and the date of the last scan.
+    Renvoie la place sur le disque et la date du dernier scan.
     """
-    from fala.core import cooling
-
-    hogs = cooling.top_processes(10, interval=0.2)
-    visible = [hog for hog in hogs if not cooling.is_protected(hog.proc)]
-    return CpuOut(
-        temperature=cooling.cpu_temperature(),
-        processes=[
-            ProcessOut(pid=hog.pid, name=hog.name, cpu=hog.cpu) for hog in visible
-        ],
-        protected=len(hogs) - len(visible),
+    return SystemInfoOut(
+        **collect_system_info(), scanned_at=db.scalar(select(Scan.created_at))
     )
+
+
+def _browser(request: Request) -> set[int]:
+    """Find the browser that shows the page, to protect it.
+    Trouve le navigateur qui affiche la page, pour le protéger.
+    """
+    return cooling.browser_pids(request.client.port) if request.client else set()
+
+
+def _state(proc: psutil.Process, browser: set[int]) -> str:
+    """Say what the page may offer for this process.
+    Dit ce que la page peut proposer pour ce processus.
+    """
+    if cooling.is_protected(proc, browser):
+        return "protected"
+    if cooling.is_paused(proc):
+        return "paused"
+    return "slowed" if cooling.is_slowed(proc) else "normal"
 
 
 @router.get("/cpu", response_model=CpuOut)
-def cpu() -> CpuOut:
-    """Show CPU usage without changing any process.
-    Affiche l'usage CPU sans modifier de processus.
+def cpu(request: Request, count: Annotated[int, Query(ge=1, le=50)] = 10) -> CpuOut:
+    """Show the processes that use the CPU, and those left on pause.
+    Montre les processus qui utilisent le CPU, et ceux laissés en pause.
     """
-    return _cpu_report()
+    browser = _browser(request)
+    hogs = {hog.pid: hog for hog in cooling.top_processes(count, interval=0.5)}
+    for hog in cooling.paused_processes():
+        hogs.setdefault(hog.pid, hog)
+    processes = []
+    for hog in hogs.values():
+        try:
+            started = hog.proc.create_time()
+        except psutil.Error:
+            continue  # fermé entre-temps
+        processes.append(
+            ProcessOut(
+                pid=hog.pid,
+                name=hog.name,
+                cpu=hog.cpu,
+                started=started,
+                state=_state(hog.proc, browser),
+            )
+        )
+    return CpuOut(temperature=cooling.cpu_temperature(), processes=processes)
 
 
-@router.get("/cool", response_model=CpuOut)
-def cool() -> CpuOut:
-    """Prepare a safe cooling report; never act automatically.
-    Prépare un rapport de refroidissement sûr ; n'agit jamais automatiquement.
+@router.post("/processes/{pid}", response_model=ProcessActionOut)
+def act_on_process(
+    pid: int, asked: ProcessActionIn, request: Request
+) -> ProcessActionOut:
+    """Slow down, pause, resume or close the process the user chose.
+    Ralentit, met en pause, relance ou ferme le processus choisi.
     """
-    return _cpu_report()
+    lang = resolve_lang(request.headers.get("x-fala-lang"))
+    try:
+        cooling.act(pid, asked.started, asked.action, _browser(request))
+    except psutil.NoSuchProcess as exc:
+        raise HTTPException(404, t("error.process_gone", lang)) from exc
+    except PermissionError as exc:
+        raise HTTPException(403, t("error.process_protected", lang)) from exc
+    except psutil.Error as exc:
+        raise HTTPException(403, t("error.process_refused", lang)) from exc
+    return ProcessActionOut(pid=pid, action=asked.action)

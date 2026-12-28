@@ -7,7 +7,7 @@ from pathlib import Path
 
 from fala.core.database import SessionLocal
 from fala.core.models import Item, Scan, TimelineEvent, create_tables
-from fala.core.report import build_report, size_by_source
+from fala.core.report import build_report, size_by_risk, size_by_source
 
 
 def test_report_groups_sources_and_counts_timeline() -> None:
@@ -16,8 +16,17 @@ def test_report_groups_sources_and_counts_timeline() -> None:
     with SessionLocal() as db:
         scan = Scan(system="linux")
         scan.items = [
-            Item(name="a", path="", size=10, source="apt", category="app", risk="inconnu"),
-            Item(name="b", path="", size=20, source="snap", category="app", risk="inconnu"),
+            Item(
+                name="a", path="", size=10, source="apt", category="app", risk="inconnu"
+            ),
+            Item(
+                name="b",
+                path="",
+                size=20,
+                source="snap",
+                category="app",
+                risk="inconnu",
+            ),
         ]
         scan.events = [
             TimelineEvent(
@@ -83,6 +92,30 @@ def test_nested_sources_share_the_size_without_overlap(tmp_path: Path) -> None:
 
     assert sizes == {"developer": 60, "npm": 30, "home": 20, "trash": 60}
     assert sum(sizes.values()) == 170
+
+
+def test_risks_add_up_to_the_same_total(tmp_path: Path) -> None:
+    """node_modules leaves its folder; a big file keeps the risk of its folder.
+    node_modules sort de son dossier ; un gros fichier garde le risque du sien.
+    """
+    project = tmp_path / "projects"
+    items = [
+        _item(project, 100, "home"),
+        _item(project / "web" / "node_modules", 60, "home"),
+        _item(tmp_path / ".cache", 50, "home"),
+        _item(tmp_path / ".cache" / "model.bin", 40, "home"),
+        _item("", 5, "unidentified"),
+    ]
+    for item, risk in zip(
+        items, ("orange", "vert", "vert", "orange", "inconnu"), strict=True
+    ):
+        item.risk = risk
+    items[3].category = "large-file"
+
+    risks = size_by_risk(items)
+
+    assert risks == {"orange": 40, "vert": 110, "inconnu": 5}
+    assert sum(risks.values()) == sum(size_by_source(items).values())
 
 
 def test_same_folder_from_two_sources_counts_once(tmp_path: Path) -> None:

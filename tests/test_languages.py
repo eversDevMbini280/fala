@@ -13,7 +13,12 @@ from fala.cli import main
 from fala.i18n import MESSAGES, t
 
 WEB = Path(fala.__file__).parent / "web"
-SCRIPT = (WEB / "app.js").read_text(encoding="utf-8")
+TEXTS = (WEB / "texts.js").read_text(encoding="utf-8")
+SCRIPTS = "".join(
+    path.read_text(encoding="utf-8")
+    for path in sorted(WEB.glob("*.js"))
+    if path.name != "texts.js"
+)
 PAGE = (WEB / "index.html").read_text(encoding="utf-8")
 
 
@@ -22,7 +27,7 @@ def _page_texts(lang: str) -> str:
     Extrait du script les textes d'une langue.
     """
     return re.search(
-        rf"^  {lang}: {{\n(.*?)^  }},$", SCRIPT, re.DOTALL | re.MULTILINE
+        rf"^  {lang}: {{\n(.*?)^  }},$", TEXTS, re.DOTALL | re.MULTILINE
     ).group(1)
 
 
@@ -61,12 +66,21 @@ def test_page_elements_point_to_existing_texts() -> None:
     assert used <= set(_keys(_page_texts("en")))
 
 
+def test_script_only_uses_existing_texts() -> None:
+    """A removed text still used by the page would show "undefined".
+    Un texte retiré mais encore utilisé afficherait « undefined ».
+    """
+    used = set(re.findall(r"\btext\.(\w+)", SCRIPTS))
+
+    assert used
+    assert used <= set(_keys(_page_texts("fr")))
+
+
 def test_script_writes_no_french_outside_the_texts() -> None:
     """Accents are only allowed in the texts and the comments.
     Les accents ne sont permis que dans les textes et les commentaires.
     """
-    code = SCRIPT.replace(_page_texts("fr"), "")
-    code = re.sub(r"/\*.*?\*/|^\s*//.*?$", "", code, flags=re.DOTALL | re.MULTILINE)
+    code = re.sub(r"/\*.*?\*/|^\s*//.*?$", "", SCRIPTS, flags=re.DOTALL | re.MULTILINE)
 
     assert re.findall(r"[éèêàçùôîÉÀ]", code) == []
 

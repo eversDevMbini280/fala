@@ -55,7 +55,7 @@ fala scan
 | `fala duplicates` | Trouve les fichiers personnels au contenu identique |
 | `fala top` | Montre les processus qui utilisent le plus le processeur |
 | `fala cool` | Propose de calmer un processus, avec ton accord |
-| `fala serve` ou `waka` | Ouvre la page web locale |
+| `fala serve` ou `waka` | Ouvre la page web locale, qui fait tout ce qui précède |
 
 Fala parle français et anglais : `fala --lang en scan`. Toutes les options sont dans le
 [guide d'utilisation](docs/UTILISATION.md).

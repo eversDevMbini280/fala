@@ -116,6 +116,18 @@ MESSAGES: dict[str, dict[str, str]] = {
     "error.origin": {"fr": "Origine refusée", "en": "Origin refused"},
     "error.token": {"fr": "Jeton invalide", "en": "Invalid token"},
     "error.scan_unknown": {"fr": "Scan inconnu", "en": "Unknown scan"},
+    "error.process_gone": {
+        "fr": "Ce processus n'existe plus",
+        "en": "This process no longer exists",
+    },
+    "error.process_protected": {
+        "fr": "Ce processus est protégé",
+        "en": "This process is protected",
+    },
+    "error.process_refused": {
+        "fr": "Le système refuse cette action",
+        "en": "The system refuses this action",
+    },
     "error.duplicates_unknown": {
         "fr": "Recherche de doublons inconnue",
         "en": "Unknown duplicate search",
@@ -141,6 +153,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         r"\[b] baisser la priorité, \[p] pause, \[f] fermer, \[i] ignorer",
         "en": "{name} (PID {pid}) {cpu} % CPU\n"
         r"\[b] lower priority, \[p] pause, \[f] close, \[i] ignore",
+    },
+    "cli.cool.paused": {
+        "fr": "{name} (PID {pid}) est en pause\n" r"\[r] reprendre, \[i] ignorer",
+        "en": "{name} (PID {pid}) is paused\n" r"\[r] resume, \[i] ignore",
     },
     "cli.cool.confirm_close": {
         "fr": "Le travail non enregistré sera perdu. Fermer ?",

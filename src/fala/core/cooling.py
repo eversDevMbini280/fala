@@ -62,13 +62,36 @@ def _own_pids() -> set[int]:
     return {me.pid, *(parent.pid for parent in me.parents())}
 
 
-def is_protected(proc: psutil.Process) -> bool:
+def browser_pids(port: int) -> set[int]:
+    """Processes of the browser that called the server from this local port.
+    Processus du navigateur qui a appelé le serveur depuis ce port local.
+
+    Freezing them would also freeze the page that can wake them up.
+    Les geler gèlerait aussi la page qui permet de les relancer.
+    """
+    for proc in psutil.process_iter():
+        try:
+            if all(link.laddr.port != port for link in proc.net_connections("tcp")):
+                continue
+            program = proc.exe()
+            while (parent := proc.parent()) and parent.exe() == program:
+                proc = parent
+            return {proc.pid, *(child.pid for child in proc.children(recursive=True))}
+        except psutil.Error:
+            continue
+    return set()
+
+
+def is_protected(
+    proc: psutil.Process, browser: set[int] | frozenset[int] = frozenset()
+) -> bool:
     """True when this process must be left alone.
     Vrai quand ce processus doit être laissé tranquille.
     """
     try:
         return (
             proc.pid in (0, 1)
+            or proc.pid in browser
             or proc.pid in _own_pids()
             or proc.name() in PROTECTED
             or proc.username() != psutil.Process().username()
@@ -108,10 +131,17 @@ def lower_priority(proc: psutil.Process) -> None:
 
 
 def pause(proc: psutil.Process) -> None:
-    """Freeze the process; resume with proc.resume().
-    Gèle le processus ; reprise avec proc.resume().
+    """Freeze the process; nothing is lost.
+    Gèle le processus ; rien n'est perdu.
     """
     proc.suspend()
+
+
+def resume(proc: psutil.Process) -> None:
+    """Wake up a paused process.
+    Relance un processus en pause.
+    """
+    proc.resume()
 
 
 def close(proc: psutil.Process) -> None:
@@ -119,3 +149,54 @@ def close(proc: psutil.Process) -> None:
     Demande au processus de se fermer ; le travail non enregistré est perdu.
     """
     proc.terminate()
+
+
+ACTIONS = {"slow": lower_priority, "pause": pause, "resume": resume, "close": close}
+
+
+def act(pid: int, started: float, action: str, browser: set[int]) -> None:
+    """Run one action on the process the user saw, or refuse.
+    Lance une action sur le processus vu par l'utilisateur, ou refuse.
+
+    The system reuses numbers: the start time proves it is the same process.
+    Le système réutilise les numéros : l'heure de départ prouve que c'est le même.
+    """
+    proc = psutil.Process(pid)
+    if abs(proc.create_time() - started) > 1:
+        raise psutil.NoSuchProcess(pid)
+    if is_protected(proc, browser):
+        raise PermissionError(pid)
+    ACTIONS[action](proc)
+
+
+def is_paused(proc: psutil.Process) -> bool:
+    """True when the process is frozen.
+    Vrai quand le processus est gelé.
+    """
+    try:
+        return proc.status() == psutil.STATUS_STOPPED
+    except psutil.Error:
+        return False
+
+
+def is_slowed(proc: psutil.Process) -> bool:
+    """True when the process already gives way to others.
+    Vrai quand le processus cède déjà la place aux autres.
+    """
+    try:
+        if psutil.WINDOWS:
+            return proc.nice() == psutil.BELOW_NORMAL_PRIORITY_CLASS
+        return proc.nice() >= 10
+    except psutil.Error:
+        return False
+
+
+def paused_processes() -> list[Hog]:
+    """Frozen processes: they use no CPU, so the top never shows them.
+    Processus gelés : ils n'utilisent plus de CPU, donc le top ne les montre pas.
+    """
+    return [
+        Hog(proc.pid, proc.name(), 0, proc)
+        for proc in psutil.process_iter()
+        if is_paused(proc) and not is_protected(proc)
+    ]

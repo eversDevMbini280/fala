@@ -3,6 +3,7 @@ JSON renvoyé par l'API.
 """
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -97,6 +98,7 @@ class ReportOut(BaseModel):
     sources: list[SourceSummaryOut]
     largest: list[ItemOut]
     timeline_count: int
+    risks: dict[str, int]
 
 
 class DuplicateGroupOut(BaseModel):
@@ -131,8 +133,7 @@ class SystemInfoOut(BaseModel):
     disk_total: int
     disk_used: int
     disk_free: int
-    trash_size: int
-    trash_count: int
+    scanned_at: datetime | None
 
 
 class ProcessOut(BaseModel):
@@ -143,6 +144,26 @@ class ProcessOut(BaseModel):
     pid: int
     name: str
     cpu: float
+    started: float
+    state: Literal["protected", "paused", "slowed", "normal"]
+
+
+class ProcessActionIn(BaseModel):
+    """What the user asks for, on which process.
+    Ce que l'utilisateur demande, et sur quel processus.
+    """
+
+    started: float
+    action: Literal["slow", "pause", "resume", "close"]
+
+
+class ProcessActionOut(BaseModel):
+    """The action that was done.
+    L'action qui a été faite.
+    """
+
+    pid: int
+    action: str
 
 
 class CpuOut(BaseModel):
@@ -152,4 +173,3 @@ class CpuOut(BaseModel):
 
     temperature: float | None
     processes: list[ProcessOut]
-    protected: int

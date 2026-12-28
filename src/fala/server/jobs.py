@@ -7,7 +7,7 @@ import uuid
 from collections.abc import Callable
 from pathlib import Path
 
-from fala.core.duplicates import find_duplicates
+from fala.core.duplicates import MEGABYTE, find_duplicates
 from fala.core.scan_service import run_scan, run_timeline
 from fala.core.storage import save_scan
 
@@ -22,11 +22,11 @@ def start_scan() -> str:
     return _start(_scan)
 
 
-def start_duplicates() -> str:
+def start_duplicates(min_size: float) -> str:
     """Start a search for identical files and return its identifier.
     Lance une recherche de fichiers identiques et renvoie son identifiant.
     """
-    return _start(_duplicates)
+    return _start(lambda: _duplicates(min_size))
 
 
 def _start(task: Callable[[], dict]) -> str:
@@ -58,11 +58,11 @@ def _scan() -> dict:
     return {"found": len(found)}
 
 
-def _duplicates() -> dict:
+def _duplicates(min_size: float) -> dict:
     """Search the home folder and keep the groups that waste the most.
     Cherche dans le dossier personnel et garde les groupes les plus lourds.
     """
-    groups = find_duplicates(Path.home())
+    groups = find_duplicates(Path.home(), int(min_size * MEGABYTE))
     return {
         "found": len(groups),
         "wasted": sum(group.wasted for group in groups),
