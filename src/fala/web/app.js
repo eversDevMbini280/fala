@@ -8,11 +8,9 @@ const TEXTS = {
     scan: "Lancer un scan",
     top: "Top CPU",
     cool: "Calmer le PC",
-    timeline: "Chronologie",
     report: "Rapport",
     html: "Télécharger HTML",
     csv: "Télécharger CSV",
-    duplicates: "Doublons",
     duplicatesAbout: "Fichiers personnels au contenu identique, à partir de 1 Mo. Rien n'est supprimé.",
     duplicatesRunning: "Comparaison des fichiers en cours, cela peut durer…",
     duplicatesDone: "{count} groupes · les copies occupent {size}",
@@ -24,10 +22,10 @@ const TEXTS = {
     done: "Terminé : {count} éléments",
     failed: "Erreur : {message}",
     empty: "Lance un scan pour commencer.",
+    nothing: "Rien ici. Si tu n'as pas encore lancé de scan, commence par là.",
     risks: { vert: "se recrée", orange: "à vérifier", rouge: "à garder", inconnu: "à évaluer" },
     itemHeaders: ["Nom", "Risque", "Taille", "Source", "Catégorie", "Version"],
     cpuHeaders: ["Processus", "PID", "CPU"],
-    unidentified: "Non identifié",
     without: "Si tu l'enlèves : ",
     check: "À vérifier : ",
     commands: "Commandes propres (Fala ne les lance pas) :",
@@ -35,6 +33,78 @@ const TEXTS = {
     close: "Fermer",
     badToken: "Jeton invalide. Relance fala serve et rouvre l'URL complète.",
     httpError: "Erreur {status}",
+    eyebrow: "Audit local · lecture seule",
+    pageTitle: "Audit de ton Ubuntu",
+    factsLabel: "Résumé du système",
+    factSystem: "Système",
+    factInstalled: "Installé le (estimation)",
+    factGenerated: "Rapport généré le",
+    factDisk: "Disque /",
+    factDiskValue: "{used} utilisés sur {total} · {free} libres",
+    sizeAndCount: "{size} · {count} éléments",
+    sourceBarLabel: "Répartition par source",
+    sourceLegendLabel: "Légende des sources",
+    navLabel: "Sections du rapport",
+    filtersLabel: "Filtres",
+    minSize: "Taille minimale (Mo)",
+    category: "Catégorie",
+    allCategories: "Toutes",
+    tableSearch: "Rechercher dans ce tableau…",
+    rows: "{count} lignes",
+    exportsLabel: "Exports du rapport",
+    exportsTitle: "Exporter le rapport",
+    exportsAbout: "HTML sert à lire le rapport dans un navigateur. CSV sert à l'ouvrir dans LibreOffice Calc ou Excel.",
+    itemsAbout: "Éléments trouvés dans le dernier scan.",
+    summaryTitle: "Résumé par source",
+    summaryAbout: "Ce que chaque source occupe sur le disque.",
+    summaryHeaders: ["Source", "Éléments", "Taille totale", "Part"],
+    timelineTitle: "Chronologie complète",
+    timelineAbout: "Installations, mises à jour et suppressions.",
+    timelineHeaders: ["Date", "Action", "Source", "Nom", "Version"],
+    actions: { install: "installation", upgrade: "mise à jour", remove: "suppression", purge: "suppression complète" },
+    units: ["Ko", "Mo", "Go"],
+    views: {
+      summary: "Résumé",
+      timeline: "Chronologie",
+      all: "Tout l'installé",
+      largest: "Plus gros logiciels",
+      duplicates: "Doublons",
+      folders: "Dossiers",
+      hidden: "Dossiers cachés",
+      reconstructible: "node_modules / venv",
+      "large-files": "Gros fichiers",
+      personal: "Fichiers personnels",
+      trash: "Corbeille",
+    },
+    sources: {
+      developer: "Outils de développement",
+      home: "Dossier personnel",
+      trash: "Corbeille",
+      system: "Système",
+      unidentified: "Non identifié",
+    },
+    categories: {
+      application: "application",
+      personal: "dossier personnel",
+      "large-file": "gros fichier",
+      reconstructible: "node_modules / venv",
+      trash: "corbeille",
+      toolchain: "outil de développement",
+      "developer-package": "paquet de développement",
+      "download-cache": "cache de téléchargement",
+      "ai-models": "modèles d'IA",
+      extensions: "extensions d'éditeur",
+      container: "image Docker",
+      "docker-containers": "conteneurs Docker",
+      "docker-volumes": "volumes Docker",
+      "docker-build-cache": "cache de construction Docker",
+      manual: "installé à la main",
+      logs: "journaux",
+      "system-cache": "cache du système",
+      "service-data": "données d'un service",
+      swap: "mémoire d'échange",
+      system: "composant du système",
+    },
   },
   en: {
     tagline: "Understand your disk before you clean it",
@@ -42,11 +112,9 @@ const TEXTS = {
     scan: "Run a scan",
     top: "Top CPU",
     cool: "Cool the PC",
-    timeline: "Timeline",
     report: "Report",
     html: "Download HTML",
     csv: "Download CSV",
-    duplicates: "Duplicates",
     duplicatesAbout: "Personal files with identical content, from 1 MB. Nothing is deleted.",
     duplicatesRunning: "Comparing files, this can take a while…",
     duplicatesDone: "{count} groups · copies take {size}",
@@ -58,10 +126,10 @@ const TEXTS = {
     done: "Done: {count} items",
     failed: "Error: {message}",
     empty: "Run a scan to get started.",
+    nothing: "Nothing here. If you have not run a scan yet, start with that.",
     risks: { vert: "can come back", orange: "check first", rouge: "keep", inconnu: "to review" },
     itemHeaders: ["Name", "Risk", "Size", "Source", "Category", "Version"],
     cpuHeaders: ["Process", "PID", "CPU"],
-    unidentified: "Unidentified",
     without: "Without it: ",
     check: "Check: ",
     commands: "Clean commands (Fala does not run them):",
@@ -69,6 +137,78 @@ const TEXTS = {
     close: "Close",
     badToken: "Invalid token. Run fala serve again and open the full URL.",
     httpError: "Error {status}",
+    eyebrow: "Local audit · read only",
+    pageTitle: "Audit of your Ubuntu",
+    factsLabel: "System summary",
+    factSystem: "System",
+    factInstalled: "Installed on (estimate)",
+    factGenerated: "Report created on",
+    factDisk: "Disk /",
+    factDiskValue: "{used} used of {total} · {free} free",
+    sizeAndCount: "{size} · {count} items",
+    sourceBarLabel: "Share of each source",
+    sourceLegendLabel: "Source legend",
+    navLabel: "Report sections",
+    filtersLabel: "Filters",
+    minSize: "Minimum size (MB)",
+    category: "Category",
+    allCategories: "All",
+    tableSearch: "Search in this table…",
+    rows: "{count} rows",
+    exportsLabel: "Report exports",
+    exportsTitle: "Export the report",
+    exportsAbout: "HTML is for reading the report in a browser. CSV is for opening it in LibreOffice Calc or Excel.",
+    itemsAbout: "Items found in the last scan.",
+    summaryTitle: "Summary by source",
+    summaryAbout: "What each source takes on the disk.",
+    summaryHeaders: ["Source", "Items", "Total size", "Share"],
+    timelineTitle: "Full timeline",
+    timelineAbout: "Installs, upgrades and removals.",
+    timelineHeaders: ["Date", "Action", "Source", "Name", "Version"],
+    actions: { install: "install", upgrade: "upgrade", remove: "removal", purge: "full removal" },
+    units: ["KB", "MB", "GB"],
+    views: {
+      summary: "Summary",
+      timeline: "Timeline",
+      all: "Everything installed",
+      largest: "Largest software",
+      duplicates: "Duplicates",
+      folders: "Folders",
+      hidden: "Hidden folders",
+      reconstructible: "node_modules / venv",
+      "large-files": "Large files",
+      personal: "Personal files",
+      trash: "Trash",
+    },
+    sources: {
+      developer: "Development tools",
+      home: "Home folder",
+      trash: "Trash",
+      system: "System",
+      unidentified: "Unidentified",
+    },
+    categories: {
+      application: "application",
+      personal: "personal folder",
+      "large-file": "large file",
+      reconstructible: "node_modules / venv",
+      trash: "trash",
+      toolchain: "development tool",
+      "developer-package": "development package",
+      "download-cache": "download cache",
+      "ai-models": "AI models",
+      extensions: "editor extensions",
+      container: "Docker image",
+      "docker-containers": "Docker containers",
+      "docker-volumes": "Docker volumes",
+      "docker-build-cache": "Docker build cache",
+      manual: "installed by hand",
+      logs: "logs",
+      "system-cache": "system cache",
+      "service-data": "service data",
+      swap: "swap memory",
+      system: "system component",
+    },
   },
 };
 
@@ -87,7 +227,6 @@ const search = document.getElementById("q");
 const scanButton = document.getElementById("scan");
 const topButton = document.getElementById("top");
 const coolButton = document.getElementById("cool");
-const browserLink = document.getElementById("browser-link");
 const reportButton = document.getElementById("report");
 const htmlButton = document.getElementById("export-html");
 const csvButton = document.getElementById("export-csv");
@@ -107,25 +246,27 @@ function fill(template, values) {
  *  Traduit les parties fixes de la page. */
 function translatePage() {
   document.documentElement.lang = lang;
-  document.title = "Fala";
-  document.querySelector(".tagline").textContent = text.tagline;
-  browserLink.textContent = text.browserLink;
-  browserLink.href = "/";
-  scanButton.textContent = text.scan;
-  topButton.textContent = text.top;
-  coolButton.textContent = text.cool;
-  reportButton.textContent = text.report;
-  htmlButton.textContent = text.html;
-  csvButton.textContent = text.csv;
-  navigationButtons.forEach((button) => {
-    const key = button.dataset.view;
-    if (key === "timeline") button.firstChild.textContent = `${text.timeline} `;
-    if (key === "duplicates") button.firstChild.textContent = `${text.duplicates} `;
+  document.querySelectorAll("[data-text]").forEach((element) => {
+    element.textContent = text[element.dataset.text];
   });
-  findButton.textContent = text.find;
-  document.getElementById("card-close").textContent = text.close;
-  search.placeholder = text.search;
-  search.setAttribute("aria-label", text.searchLabel);
+  document.querySelectorAll("[data-label]").forEach((element) => {
+    element.setAttribute("aria-label", text[element.dataset.label]);
+  });
+  document.querySelectorAll("[data-placeholder]").forEach((element) => {
+    element.placeholder = text[element.dataset.placeholder];
+  });
+  navigationButtons.forEach((button) => {
+    button.firstChild.textContent = `${text.views[button.dataset.view]} `;
+  });
+  document.getElementById("fact-trash-label").textContent = text.sources.trash;
+  category.add(new Option(text.allCategories, ""));
+  Object.entries(text.categories).forEach(([value, label]) => category.add(new Option(label, value)));
+}
+
+/** Name a source; apt, Snap or Docker keep their own name.
+ *  Nomme une source ; apt, Snap ou Docker gardent leur nom. */
+function sourceName(source) {
+  return text.sources[source] ?? source;
 }
 
 /** Keep the token for this tab, then hide it from the address bar.
@@ -171,11 +312,12 @@ function showState(message, kind = "") {
 /** Turn bytes into readable units.
  *  Transforme des octets en unités lisibles. */
 function formatSize(bytes) {
+  const [kilo, mega, giga] = text.units;
   const value = bytes || 0;
-  const gb = Math.round(value / 1024 ** 2);
-  if (value >= 1024 ** 3) return `${(value / 1024 ** 3).toFixed(1)} Go`;
-  if (value >= 1024 ** 2) return `${gb} Mo`;
-  return `${Math.round(value / 1024)} Ko`;
+  const rounded = (number, digits) => number.toLocaleString(lang, { maximumFractionDigits: digits });
+  if (value >= 1024 ** 3) return `${rounded(value / 1024 ** 3, 1)} ${giga}`;
+  if (value >= 1024 ** 2) return `${rounded(value / 1024 ** 2, 0)} ${mega}`;
+  return `${rounded(value / 1024, 0)} ${kilo}`;
 }
 
 /** Format an ISO date for the selected language.
@@ -185,17 +327,17 @@ function formatDate(value) {
 }
 
 const SOURCE_STYLES = {
-  apt: { label: "APT", color: "green", view: "all" },
-  developer: { label: "Outils / frameworks", color: "blue", view: "all" },
-  snap: { label: "Snap", color: "red", view: "all" },
-  npm: { label: "npm", color: "yellow", view: "all" },
-  pip: { label: "pip", color: "orange", view: "all" },
-  flatpak: { label: "Flatpak", color: "violet", view: "all" },
-  docker: { label: "Docker", color: "slate", view: "all" },
-  home: { label: "Dossier personnel", color: "blue", view: "personal" },
-  trash: { label: "Corbeille", color: "dark", view: "trash" },
-  system: { label: "/opt, /usr/local, /var", color: "cyan", view: "all" },
-  unidentified: { label: text.unidentified, color: "gray", view: "all" },
+  apt: { color: "green", view: "all" },
+  developer: { color: "blue", view: "all" },
+  snap: { color: "red", view: "all" },
+  npm: { color: "yellow", view: "all" },
+  pip: { color: "orange", view: "all" },
+  flatpak: { color: "violet", view: "all" },
+  docker: { color: "slate", view: "all" },
+  home: { color: "blue", view: "personal" },
+  trash: { color: "dark", view: "trash" },
+  system: { color: "cyan", view: "all" },
+  unidentified: { color: "gray", view: "all" },
 };
 
 /** Render the stacked source bar and its legend.
@@ -216,7 +358,7 @@ function renderSourceBreakdown(sources, total) {
     const segment = document.createElement("button");
     segment.className = `source-segment source-segment--${style.color}`;
     segment.style.width = source.size ? `${Math.max((source.size / total) * 100, 1)}%` : "0";
-    segment.title = `${style.label} · ${formatSize(source.size)}`;
+    segment.title = `${sourceName(source.source)} · ${formatSize(source.size)}`;
     segment.addEventListener("click", () => showSection(style.view));
     bar.appendChild(segment);
 
@@ -226,9 +368,9 @@ function renderSourceBreakdown(sources, total) {
     const marker = document.createElement("i");
     marker.className = "legend-marker";
     const label = document.createElement("span");
-    label.textContent = style.label;
+    label.textContent = sourceName(source.source);
     const value = document.createElement("strong");
-    value.textContent = `${formatSize(source.size)} · ${source.count} éléments`;
+    value.textContent = fill(text.sizeAndCount, { size: formatSize(source.size), count: source.count });
     entry.append(marker, label, value);
     legend.appendChild(entry);
   }
@@ -242,8 +384,8 @@ async function loadSystemFacts() {
     document.getElementById("fact-system").textContent = facts.system;
     document.getElementById("fact-installed").textContent = formatDate(facts.installed_at);
     document.getElementById("fact-generated").textContent = new Date(facts.generated_at).toLocaleString(lang);
-    document.getElementById("fact-disk").textContent = `${formatSize(facts.disk_used)} utilisés sur ${formatSize(facts.disk_total)} · ${formatSize(facts.disk_free)} libres`;
-    document.getElementById("fact-trash").textContent = `${formatSize(facts.trash_size)} · ${facts.trash_count} éléments`;
+    document.getElementById("fact-disk").textContent = fill(text.factDiskValue, { used: formatSize(facts.disk_used), total: formatSize(facts.disk_total), free: formatSize(facts.disk_free) });
+    document.getElementById("fact-trash").textContent = fill(text.sizeAndCount, { size: formatSize(facts.trash_size), count: facts.trash_count });
     const report = await api("/report");
     renderSourceBreakdown(report.sources, report.total_size || 1);
     setNavCount("summary", report.sources.length);
@@ -305,7 +447,7 @@ async function renderItems(items) {
   const cards = await cardsRequest;
   renderTable(items.map((item) => {
     const known = item.source !== "unidentified";
-    return [known ? item.name : text.unidentified, riskCell(item, cards), formatSize(item.size), known ? item.source : "—", known ? item.category : "—", item.version || "—"];
+    return [known ? item.name : sourceName(item.source), riskCell(item, cards), formatSize(item.size), known ? sourceName(item.source) : "—", text.categories[item.category] ?? "—", item.version || "—"];
   }), text.itemHeaders);
 }
 
@@ -329,12 +471,12 @@ function renderTable(rows, headers) {
     });
     tableBody.appendChild(row);
   });
-  tableCount.textContent = `${rows.length} lignes`;
+  tableCount.textContent = fill(text.rows, { count: rows.length });
   if (!rows.length) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
     cell.colSpan = headers.length;
-    cell.textContent = text.empty;
+    cell.textContent = text.nothing;
     row.appendChild(cell);
     tableBody.appendChild(row);
   }
@@ -385,11 +527,11 @@ async function showCpu(path, message) {
  *  Affiche les actions APT récentes du dernier scan. */
 async function showTimeline() {
   try {
-    showState(text.timeline);
+    showState(text.views.timeline);
     const events = await api("/timeline");
-    setTable("timeline", "Chronologie complète", "Installations, mises à jour et suppressions.");
-    renderTable(events.map((event) => [formatDate(event.occurred_at), event.action, event.source, event.package, `${event.old_version} → ${event.new_version}`]), ["Date", "Action", "Source", "Nom", "Version"]);
-    showState(`${text.timeline} · ${events.length}`);
+    setTable("timeline", text.timelineTitle, text.timelineAbout);
+    renderTable(events.map((event) => [formatDate(event.occurred_at), text.actions[event.action] ?? event.action, sourceName(event.source), event.package, `${event.old_version} → ${event.new_version}`]), text.timelineHeaders);
+    showState(`${text.views.timeline} · ${events.length}`);
   } catch (error) {
     showState(error.message, "error");
   }
@@ -400,8 +542,8 @@ async function showTimeline() {
 async function showReport() {
   try {
     const report = await api("/report");
-    setTable("summary", "Résumé par source", "Ce que chaque famille occupe sur le disque.");
-    renderTable(report.sources.map((source) => [source.source === "unidentified" ? text.unidentified : source.source, source.count, formatSize(source.size), `${((source.size / report.total_size) * 100).toFixed(1)} %`]), ["Source", "Éléments", "Taille totale", "Part"]);
+    setTable("summary", text.summaryTitle, text.summaryAbout);
+    renderTable(report.sources.map((source) => [sourceName(source.source), source.count, formatSize(source.size), (source.size / (report.total_size || 1)).toLocaleString(lang, { style: "percent", maximumFractionDigits: 1 })]), text.summaryHeaders);
     showState(`${text.report} · ${report.total_items}`);
   } catch (error) {
     showState(error.message, "error");
@@ -443,7 +585,7 @@ function searchDuplicates() {
 /** Show files with identical content, once compared by the server.
  *  Affiche les fichiers au contenu identique, une fois comparés par le serveur. */
 async function showDuplicates() {
-  setTable("duplicates", text.duplicates, text.duplicatesAbout);
+  setTable("duplicates", text.views.duplicates, text.duplicatesAbout);
   renderTable([], text.duplicatesHeaders);
   tableBody.rows[0].cells[0].textContent = text.duplicatesRunning;
   showState(text.duplicatesRunning);
@@ -480,10 +622,9 @@ async function showSection(view) {
   if (view === "trash") params.set("category", "trash");
   if (view === "hidden") params.set("q", ".");
   const items = await api(`/items?${params}`);
-  const button = navigationButtons.find((entry) => entry.dataset.view === view);
-  setTable(view, button.textContent.replace("—", ""), "Éléments trouvés dans le dernier scan.");
+  setTable(view, text.views[view], text.itemsAbout);
   await renderItems(items);
-  showState(`${view} · ${items.length}`);
+  showState(`${text.views[view]} · ${items.length}`);
 }
 
 /** Ask the server for a job state every second until it finishes.

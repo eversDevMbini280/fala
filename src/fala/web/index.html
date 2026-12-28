@@ -10,35 +10,37 @@
   <main class="page">
     <header class="header">
       <div class="brand">Fala</div>
-      <p class="eyebrow">Audit local · lecture seule</p>
-      <h1 class="title">Audit de ton Ubuntu</h1>
-      <p class="tagline">Rapport généré — rien n’a été supprimé ni modifié.</p>
-      <a id="browser-link" class="browser-link" href="/">Ouvrir dans le navigateur</a>
-      <section class="facts" aria-label="Résumé système">
-        <div><span>Système</span><strong id="fact-system">—</strong></div>
-        <div><span>Installé le (estimation)</span><strong id="fact-installed">—</strong></div>
-        <div><span>Rapport généré le</span><strong id="fact-generated">—</strong></div>
-        <div class="fact-disk"><span>Disque /</span><strong id="fact-disk">—</strong><div id="source-bar" class="source-bar" aria-label="Répartition par famille"></div></div>
-        <div><span>Corbeille</span><strong id="fact-trash">—</strong></div>
+      <p class="eyebrow" data-text="eyebrow">Audit local · lecture seule</p>
+      <h1 class="title" data-text="pageTitle">Audit de ton Ubuntu</h1>
+      <p class="tagline" data-text="tagline">Comprends ton disque avant de le nettoyer</p>
+      <a id="browser-link" class="browser-link" href="/" data-text="browserLink">Ouvrir dans le navigateur</a>
+      <section class="facts" aria-label="Résumé du système" data-label="factsLabel">
+        <div><span data-text="factSystem">Système</span><strong id="fact-system">—</strong></div>
+        <div><span data-text="factInstalled">Installé le (estimation)</span><strong id="fact-installed">—</strong></div>
+        <div><span data-text="factGenerated">Rapport généré le</span><strong id="fact-generated">—</strong></div>
+        <div class="fact-disk"><span data-text="factDisk">Disque /</span><strong id="fact-disk">—</strong><div id="source-bar" class="source-bar" aria-label="Répartition par source" data-label="sourceBarLabel"></div></div>
+        <div><span id="fact-trash-label">Corbeille</span><strong id="fact-trash">—</strong></div>
       </section>
-      <div id="source-legend" class="source-legend" aria-label="Légende des familles"></div>
+      <div id="source-legend" class="source-legend" aria-label="Légende des sources" data-label="sourceLegendLabel"></div>
     </header>
 
     <section class="toolbar">
-      <button id="scan" class="button" type="button">Lancer un scan</button>
-      <button id="top" class="button button--secondary" type="button">Top CPU</button>
-      <button id="cool" class="button button--secondary" type="button">Calmer le PC</button>
-      <button id="report" class="button button--secondary" type="button">Rapport</button>
+      <button id="scan" data-text="scan" class="button" type="button">Lancer un scan</button>
+      <button id="top" data-text="top" class="button button--secondary" type="button">Top CPU</button>
+      <button id="cool" data-text="cool" class="button button--secondary" type="button">Calmer le PC</button>
+      <button id="report" data-text="report" class="button button--secondary" type="button">Rapport</button>
       <input
         id="q"
         class="search"
         type="search"
         placeholder="Rechercher…"
+        data-placeholder="search"
         aria-label="Rechercher un élément"
+        data-label="searchLabel"
       >
     </section>
 
-    <nav class="report-nav" aria-label="Sections du rapport">
+    <nav class="report-nav" aria-label="Sections du rapport" data-label="navLabel">
       <button class="nav-button nav-button--active" data-view="summary" type="button">Résumé <b>—</b></button>
       <button class="nav-button" data-view="timeline" type="button">Chronologie <b>—</b></button>
       <button class="nav-button" data-view="all" type="button">Tout l'installé <b>—</b></button>
@@ -52,29 +54,29 @@
       <button class="nav-button" data-view="trash" type="button">Corbeille <b>—</b></button>
     </nav>
 
-    <section class="filters" aria-label="Filtres">
-      <label>Taille minimale (Mo)
+    <section class="filters" aria-label="Filtres" data-label="filtersLabel">
+      <label><span data-text="minSize">Taille minimale (Mo)</span>
         <input id="large" class="small-input" type="number" min="0" placeholder="100">
       </label>
-      <label>Catégorie
-        <input id="category" class="small-input" type="text" placeholder="application">
+      <label><span data-text="category">Catégorie</span>
+        <select id="category" class="small-input"></select>
       </label>
-      <button id="find" class="button button--secondary" type="button">Filtrer</button>
+      <button id="find" data-text="find" class="button button--secondary" type="button">Filtrer</button>
     </section>
 
     <p id="etat" class="state" role="status" aria-live="polite"></p>
     <section id="table-panel" class="table-panel table-panel--summary">
-      <h2 id="table-title">Résumé</h2>
-      <p id="table-description">Lance un scan pour remplir les tableaux.</p>
-      <div class="table-tools"><input id="table-search" type="search" placeholder="Rechercher dans ce tableau…"><span id="table-count"></span></div>
+      <h2 id="table-title" data-text="summaryTitle">Résumé par source</h2>
+      <p id="table-description" data-text="empty">Lance un scan pour remplir les tableaux.</p>
+      <div class="table-tools"><input id="table-search" type="search" placeholder="Rechercher dans ce tableau…" aria-label="Rechercher dans ce tableau" data-placeholder="tableSearch" data-label="tableSearch"><span id="table-count"></span></div>
       <div class="table-wrap"><table><thead id="table-head"></thead><tbody id="table-body"></tbody></table></div>
     </section>
 
-    <section class="exports" aria-label="Exports du rapport">
-      <h2>Exporter le rapport</h2>
-      <p>HTML sert à lire le rapport dans un navigateur. CSV sert à l’ouvrir dans LibreOffice Calc ou Excel.</p>
-      <button id="export-html" class="button button--secondary" type="button">Télécharger HTML</button>
-      <button id="export-csv" class="button button--secondary" type="button">Télécharger CSV</button>
+    <section class="exports" aria-label="Exports du rapport" data-label="exportsLabel">
+      <h2 data-text="exportsTitle">Exporter le rapport</h2>
+      <p data-text="exportsAbout">HTML sert à lire le rapport dans un navigateur. CSV sert à l’ouvrir dans LibreOffice Calc ou Excel.</p>
+      <button id="export-html" data-text="html" class="button button--secondary" type="button">Télécharger HTML</button>
+      <button id="export-csv" data-text="csv" class="button button--secondary" type="button">Télécharger CSV</button>
     </section>
   </main>
 
@@ -87,7 +89,7 @@
     <p id="card-check"></p>
     <p id="card-commands-title"></p>
     <pre id="card-commands"></pre>
-    <form method="dialog"><button id="card-close" class="button button--secondary">Fermer</button></form>
+    <form method="dialog"><button id="card-close" data-text="close" class="button button--secondary">Fermer</button></form>
   </dialog>
 
   <script src="app.js"></script>

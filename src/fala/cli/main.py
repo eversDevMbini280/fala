@@ -17,13 +17,15 @@ from rich.text import Text
 
 from fala.cli.banner import MUTED, print_banner
 from fala.core.cards import CARDS, GREEN, ORANGE, RED, UNKNOWN, card_key, risk_of
-from fala.i18n import resolve_lang, t
+from fala.i18n import MESSAGES, resolve_lang, source_name, t
 from fala.scanners.base import UNIDENTIFIED
 
 if TYPE_CHECKING:
     from fala.core.models import Item
 
-app = typer.Typer(help="Fala : comprends ton disque avant de le nettoyer.")
+# --help is read before the language is chosen, so it shows both.
+# --help est lu avant le choix de la langue : il montre les deux.
+app = typer.Typer(help="Fala: " + " / ".join(MESSAGES["cli.tagline"].values()))
 console = Console()
 
 _chosen = {"lang": "en"}
@@ -79,23 +81,17 @@ def show_items(items: list[Item]) -> None:
         Column(t("cli.scan.risk", lang), no_wrap=True),
     )
     for item in items:
+        unknown = item.source == UNIDENTIFIED
         # Text, not str: a file name may contain rich markup such as [red].
         # Text et non str : un nom de fichier peut contenir une balise comme [red].
         table.add_row(
-            Text(source_name(item.name, lang)),
-            "—" if item.source == UNIDENTIFIED else item.source,
-            "—" if item.source == UNIDENTIFIED else item.category,
+            Text(source_name(item.name, lang) if unknown else item.name),
+            "—" if unknown else source_name(item.source, lang),
+            "—" if unknown else item.category,
             f"{(item.size or 0) // 1024:,}",
             risk_badge(risk_of(card_key(item)), lang),
         )
     console.print(table)
-
-
-def source_name(name: str, lang: str) -> str:
-    """Translate the item that stands for the unexplained space.
-    Traduit l'élément qui représente la place non expliquée.
-    """
-    return t("cli.unidentified", lang) if name == UNIDENTIFIED else name
 
 
 def risk_badge(risk: str, lang: str) -> Text:
@@ -249,18 +245,24 @@ def run_cool(threshold: int = 20) -> None:
 
 
 def run_report() -> None:
-    """Print the summary of the last scan."""
+    """Print the summary of the last scan.
+    Affiche le résumé du dernier scan.
+    """
     from fala.core.database import SessionLocal
     from fala.core.models import create_tables
     from fala.core.report import build_report
 
+    lang = get_lang()
     create_tables()
     with SessionLocal() as db:
         report = build_report(db)
-    console.print(f"{report.total_items} éléments · {report.total_size:,} octets")
-    table = Table("Source", "Éléments", "Octets")
+    size = f"{report.total_size:,}"
+    console.print(t("report.total", lang, count=report.total_items, size=size))
+    table = Table(
+        t("cli.scan.source", lang), t("report.items", lang), t("report.bytes", lang)
+    )
     for source in report.sources:
-        name = source_name(source.source, get_lang())
+        name = source_name(source.source, lang)
         table.add_row(name, str(source.count), f"{source.size:,}")
     console.print(table)
 
@@ -394,7 +396,7 @@ def menu_loop() -> None:
         elif command in {"8", "duplicates"}:
             run_duplicates()
         else:
-            console.print("Commande inconnue. Utilise un numéro ou une commande Fala.")
+            console.print(t("cli.menu.unknown", lang))
         console.print()
 
 
@@ -436,7 +438,9 @@ def find(
     large: int | None = typer.Option(
         None, help="Taille minimale en Mo / min size in MB"
     ),
-    category: str | None = typer.Option(None, help="application, perso..."),
+    category: str | None = typer.Option(
+        None, help="application, personal, toolchain, manual..."
+    ),
     limit: int = typer.Option(20, help="Nombre de résultats / number of results"),
 ) -> None:
     """List items of the last scan that match a filter.
@@ -465,7 +469,9 @@ def cool(
 
 @app.command()
 def report() -> None:
-    """Show the summary of the last scan."""
+    """Show the summary of the last scan.
+    Montre le résumé du dernier scan.
+    """
     run_report()
 
 
@@ -499,4 +505,5 @@ def waka() -> None:
     """Shortcut: same as `fala serve`.
     Raccourci : équivaut à `fala serve`.
     """
+    set_lang(resolve_lang())
     typer.run(serve)

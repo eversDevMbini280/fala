@@ -55,7 +55,32 @@ MESSAGES: dict[str, dict[str, str]] = {
         "fr": "Pour comprendre un élément : [cyan]fala search[/cyan] et son nom.",
         "en": "To understand an item: [cyan]fala search[/cyan] and its name.",
     },
-    "cli.unidentified": {"fr": "Non identifié", "en": "Unidentified"},
+    "source.developer": {"fr": "Outils dev", "en": "Dev tools"},
+    "source.home": {"fr": "Personnel", "en": "Home"},
+    "source.trash": {"fr": "Corbeille", "en": "Trash"},
+    "source.system": {"fr": "Système", "en": "System"},
+    "source.unidentified": {"fr": "Non identifié", "en": "Unidentified"},
+    "cli.menu.unknown": {
+        "fr": "Commande inconnue. Utilise un numéro ou une commande Fala.",
+        "en": "Unknown command. Use a number or a Fala command.",
+    },
+    "report.title": {"fr": "Rapport Fala", "en": "Fala report"},
+    "report.total": {
+        "fr": "{count} éléments · {size} octets",
+        "en": "{count} items · {size} bytes",
+    },
+    "report.by_source": {"fr": "Résumé par source", "en": "Summary by source"},
+    "report.largest": {
+        "fr": "Éléments les plus lourds",
+        "en": "Largest items",
+    },
+    "report.events": {
+        "fr": "Événements historiques : {count}",
+        "en": "Past events: {count}",
+    },
+    "report.section": {"fr": "Section", "en": "Section"},
+    "report.items": {"fr": "Éléments", "en": "Items"},
+    "report.bytes": {"fr": "Octets", "en": "Bytes"},
     "risk.vert": {"fr": "se recrée", "en": "can come back"},
     "risk.orange": {"fr": "à vérifier", "en": "check first"},
     "risk.rouge": {"fr": "à garder", "en": "keep"},
@@ -113,9 +138,9 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
     "cli.cool.choice": {
         "fr": "{name} (PID {pid}) {cpu} % CPU\n"
-        "[b] baisser la priorité, [p] pause, [f] fermer, [i] ignorer",
+        r"\[b] baisser la priorité, \[p] pause, \[f] fermer, \[i] ignorer",
         "en": "{name} (PID {pid}) {cpu} % CPU\n"
-        "[b] lower priority, [p] pause, [f] close, [i] ignore",
+        r"\[b] lower priority, \[p] pause, \[f] close, \[i] ignore",
     },
     "cli.cool.confirm_close": {
         "fr": "Le travail non enregistré sera perdu. Fermer ?",
@@ -142,3 +167,11 @@ def t(key: str, lang: str, **values: object) -> str:
     """
     texts = MESSAGES.get(key, {})
     return (texts.get(lang) or texts.get("en") or key).format(**values)
+
+
+def source_name(source: str, lang: str) -> str:
+    """Name a source; apt, snap or docker keep their own name.
+    Nomme une source ; apt, snap ou docker gardent leur nom.
+    """
+    key = f"source.{source}"
+    return t(key, lang) if key in MESSAGES else source

@@ -123,16 +123,18 @@ def report(db: DbSession) -> ReportOut:
 
 
 @router.get("/report.html", response_class=HTMLResponse)
-def report_html(db: DbSession) -> HTMLResponse:
+def report_html(db: DbSession, request: Request) -> HTMLResponse:
     """Return the last report as safe local HTML."""
-    return HTMLResponse(render_html(build_report(db)))
+    return HTMLResponse(
+        render_html(build_report(db), resolve_lang(request.headers.get("x-fala-lang")))
+    )
 
 
 @router.get("/report.csv", response_class=PlainTextResponse)
-def report_csv(db: DbSession) -> PlainTextResponse:
+def report_csv(db: DbSession, request: Request) -> PlainTextResponse:
     """Return the last report as semicolon-separated CSV."""
     return PlainTextResponse(
-        render_csv(build_report(db)),
+        render_csv(build_report(db), resolve_lang(request.headers.get("x-fala-lang"))),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": "attachment; filename=fala-report.csv"},
     )

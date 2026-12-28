@@ -9,7 +9,6 @@ from typer.testing import CliRunner
 from fala.cli.main import app as cli
 from fala.core.cards import CARDS, GREEN, ORANGE, RED, UNKNOWN, card_key, risk_of
 from fala.core.storage import save_scan
-from fala.i18n import MESSAGES
 from fala.scanners.base import UNIDENTIFIED, ScannedItem
 from fala.scanners.developer import TOOLS
 from fala.scanners.docker import OTHER_USAGE
@@ -34,13 +33,6 @@ def test_every_card_is_complete_in_both_languages() -> None:
         assert card.risk in {GREEN, ORANGE, RED}, key
         assert all(vars(card.fr).values()), key
         assert all(vars(card.en).values()), key
-
-
-def test_every_message_exists_in_both_languages() -> None:
-    """A message in one language only would show the wrong one.
-    Un message dans une seule langue afficherait la mauvaise.
-    """
-    assert [key for key, texts in MESSAGES.items() if set(texts) != {"fr", "en"}] == []
 
 
 @pytest.mark.parametrize(

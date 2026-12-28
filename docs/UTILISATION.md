@@ -91,6 +91,8 @@ uv run fala --lang en scan
 FALA_LANG=en uv run fala top
 ```
 
+La page web et les exports suivent la langue du navigateur.
+
 ## Fiches et risque
 
 Chaque élément reconnu a une fiche : ce que c'est, ce qui arrive si tu l'enlèves, et ce
