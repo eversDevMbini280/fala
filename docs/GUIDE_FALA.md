@@ -784,7 +784,7 @@ uv run waka
 
 `JOBS` vit en mémoire : perdu au redémarrage, mais ce n'est pas grave, les résultats sont dans la base.
 
-`save_scan` remplace l'ancien scan par le nouveau : on ne garde que le dernier, donc la liste n'a jamais de doublons.
+`save_scan` remplace l'ancien scan par le nouveau : on ne garde que le dernier, donc la liste n'a jamais de doublons. L'historique des scans arrive en v0.3.
 
 **À TOI DE JOUER** : crée `jobs.py`, puis remplace `routes.py` par la version complète :
 
@@ -1301,8 +1301,8 @@ Remplace `TON-COMPTE` par ton nom GitHub. Le même texte est dans le fichier `RE
 
 **Comprends ton PC avant d'y toucher.**
 
-Un outil open source qui montre ce qui occupe ta place, ce qui est utile
-et ce qui peut partir.
+Un outil open source pour les développeurs Linux : il montre ce qui remplit ton
+disque, ce qui fait chauffer ton PC, et ce qui peut partir.
 
 [![PyPI][pypi-badge]][pypi]
 [![Tests][ci-badge]][ci]
@@ -1315,7 +1315,9 @@ et ce qui peut partir.
 ## Pourquoi Fala ?
 
 - :mag: **Il explique** : un clic dit ce que c'est et si on peut le supprimer.
-- :shield: **Il protège** : simulation d'abord, corbeille ensuite, annulation possible.
+- :shield: **Il protège** : aujourd'hui, il ne supprime aucun fichier. Le nettoyage
+  arrivera en v0.4 : aperçu d'abord, ton accord ensuite, et la corbeille pour tes
+  fichiers personnels.
 - :computer: **Il reste chez toi** : tout tourne en local, aucune donnée ne sort.
 
 ## Installation
@@ -1352,9 +1354,13 @@ flowchart LR
 
 - [x] Scan Linux (lecture seule)
 - [x] Interface web locale sécurisée
-- [ ] Catégories et fiches « c'est quoi ça ? »
-- [ ] Doublons
-- [ ] macOS et Windows
+- [ ] **v0.1, publier** : scan en moins de 30 secondes, caches, doublons par contenu,
+  premières fiches « c'est quoi ça ? »
+- [ ] **v0.2, comprendre** : fiches complètes, projets de code, Docker complet,
+  modèles d'IA, carte de l'espace, sortie JSON
+- [ ] **v0.3, suivre** : historique, fichiers anciens, mémoire, batterie, démarrage
+- [ ] **v0.4, nettoyer** : aperçu, corbeille, annulation, journal
+- [ ] Plus tard : paquet `.deb`, macOS et Windows
 
 ## Contribuer
 
@@ -1408,10 +1414,11 @@ MIT : fais-en bon usage.
 | `fala status` (ou `fala`) | Résumé : espace, doublons, température | À venir |
 | `fala scan` | Analyse complète, enregistrée dans la base | Étape 5, puis 21 |
 | `fala search <texte>` | Cherche un élément par son nom | Étape 21 |
-| `fala find` | Liste selon un critère : `--large`, `--category`, plus tard `--duplicates`, `--old` | Étape 21 |
+| `fala find` | Liste selon un critère : `--large`, `--category`, et `--old` en v0.3 | Étape 21 |
+| `fala duplicates` | Fichiers au contenu identique, même si le nom change | Version 0.1 |
 | `fala info <nom>` | C'est quoi, et niveau de risque | Version 0.2 |
-| `fala clean` | Suppression guidée vers la corbeille, `--dry-run` pour simuler | Version 0.4 |
-| `fala undo` | Restaure le dernier nettoyage | Version 0.4 |
+| `fala clean` | Nettoyage guidé, `--dry-run` pour simuler : corbeille pour tes fichiers, effacement direct des caches au risque vert | Version 0.4 |
+| `fala undo` | Restaure ce que le dernier nettoyage a mis à la corbeille | Version 0.4 |
 | `fala top` | Les processus qui consomment le plus de processeur | Étape 22 |
 | `fala cool` | Calmer ces processus, avec ton accord | Étape 22 |
 | `fala serve` ou `waka` | Lance le serveur local | Étape 9 |
@@ -1768,6 +1775,6 @@ uv run pytest -q
 - [ ] Tu t'engages à répondre aux premières issues sous 48 heures
 
 > [!NOTE]
-> **À RETENIR** : et après ? **v0.2** : catégories par extension et `fala info`. **v0.3** : `fala find --duplicates` et `--old`. **v0.4** : `fala clean` (avec `--dry-run`) et `fala undo`, en deux temps : un plan, puis l'application.
+> **À RETENIR** : et après ? **v0.2, comprendre** : fiches complètes et `fala info`. **v0.3, suivre** : historique des scans et `fala find --old`. **v0.4, nettoyer** : `fala clean` (avec `--dry-run`) et `fala undo`, en deux temps : un plan, puis l'application. Le contenu exact de chaque version est dans `docs/SPEC.md`.
 >
 > **Règle d'or** : on ne branche jamais la suppression avant que tout le reste soit testé.

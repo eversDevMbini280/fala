@@ -19,8 +19,11 @@ Dans le doute, on refuse et on demande.
 - Fala ne demande jamais sudo et ne s'exécute pas en administrateur.
 
 ## Actions risquées (suppression, processus)
-- Suppression : corbeille (`send2trash`), jamais `os.remove`. D'abord `--dry-run`,
-  puis confirmation, puis journal pour pouvoir annuler. Rien avant la v0.4.
+- Suppression : rien avant la v0.4. D'abord `--dry-run`, puis confirmation, journal toujours.
+- Fichier personnel, élément sans fiche, ou au moindre doute : corbeille (`send2trash`),
+  pour pouvoir annuler.
+- Cache ou dossier qui se recrée, avec une fiche au risque vert : effacement direct
+  autorisé. Fala dit avant l'accord que ce n'est pas annulable.
 - Processus : pas ceux des autres utilisateurs, pas la liste PROTECTED, pas la chaîne
   qui a lancé Fala. Fermer demande une confirmation. En cas de doute, protégé.
 

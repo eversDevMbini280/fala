@@ -4,8 +4,8 @@
 
 **Comprends ton PC avant d'y toucher.**
 
-Fala montre ce qui remplit ton disque et ce qui chauffe ton processeur, puis
-t'explique chaque élément. La suppression au hasard, c'est fini.
+Un outil open source pour les développeurs Linux : il montre ce qui remplit ton disque et
+ce qui chauffe ton processeur, puis t'explique chaque élément. La suppression au hasard, c'est fini.
 
 [![Tests][ci-badge]][ci]
 ![Python][py-badge]
@@ -26,7 +26,9 @@ et un gros bouton « Supprimer ». Mais que se passe-t-il si tu cliques ?
   l'enlèves, et ce qu'il faut vérifier avant.
 - **Il compte tout.** Ce que Fala ne reconnaît pas apparaît dans une ligne
   « Non identifié ». Il ne devine jamais un risque.
-- **Il ne supprime rien.** Il affiche les commandes propres, mais ne les lance pas.
+- **Il ne supprime rien.** Il affiche les commandes propres, mais ne les lance pas. Le
+  nettoyage arrivera en v0.4 : aperçu d'abord, ton accord ensuite, et la corbeille pour tes
+  fichiers personnels.
 - **Il reste chez toi.** Tout tourne sur `127.0.0.1` : pas de compte, pas de télémétrie.
 
 ## Installation
@@ -95,11 +97,15 @@ Les détails sont dans [l'architecture](docs/ARCHITECTURE.md).
 
 ## Feuille de route
 
-- [x] **v0.1** : expliquer le disque et le processeur, sans rien supprimer
-- [ ] **v0.2** : plus de fiches, et `fala info <nom>`
-- [ ] **v0.3** : fichiers anciens
-- [ ] **v0.4** : nettoyage par la corbeille, avec simulation et annulation
-- [ ] Ensuite : macOS et Windows
+- [ ] **v0.1, publier** : scan en moins de 30 secondes, caches, doublons par contenu,
+  premières fiches « c'est quoi ça ? »
+- [ ] **v0.2, comprendre** : fiches complètes, projets de code, Docker complet,
+  modèles d'IA, carte de l'espace, sortie JSON
+- [ ] **v0.3, suivre** : historique, fichiers anciens, mémoire, batterie, démarrage
+- [ ] **v0.4, nettoyer** : aperçu, corbeille, annulation, journal
+- [ ] Plus tard : paquet `.deb`, macOS et Windows
+
+Le détail est dans la [spécification](docs/SPEC.md).
 
 ## Contribuer
 
