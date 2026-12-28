@@ -42,7 +42,7 @@ def find_duplicates(root: Path, min_size: int = MEGABYTE) -> list[DuplicateGroup
     groups = [
         DuplicateGroup(size, sorted(_readable(path) for path in same_content))
         for size, same_size in _files_by_size(root, max(min_size, 1)).items()
-        for same_start in _split(same_size, _start_digest)
+        for same_start in _split(_without_hard_links(same_size), _start_digest)
         for same_content in _split(same_start, _full_digest)
     ]
     return sorted(groups, key=lambda group: group.wasted, reverse=True)
@@ -54,7 +54,6 @@ def _files_by_size(root: Path, min_size: int) -> dict[int, list[str]]:
     """
     trash = str(root / ".local" / "share" / "Trash")
     by_size: dict[int, list[str]] = defaultdict(list)
-    linked: set[tuple[int, int]] = set()
     stack = [str(root)]
     while stack:
         try:
@@ -69,20 +68,31 @@ def _files_by_size(root: Path, min_size: int) -> dict[int, list[str]]:
                     continue
                 if not entry.is_file(follow_symlinks=False):
                     continue
-                info = entry.stat(follow_symlinks=False)
+                size = entry.stat(follow_symlinks=False).st_size
             except OSError:
                 continue
-            if info.st_size < min_size:
-                continue
-            # Hard links are several names for the same bytes: no space to win.
-            # Des liens physiques sont plusieurs noms des mêmes octets : rien à gagner.
-            if info.st_nlink > 1:
-                identity = (info.st_dev, info.st_ino)
-                if identity in linked:
-                    continue
-                linked.add(identity)
-            by_size[info.st_size].append(entry.path)
+            if size >= min_size:
+                by_size[size].append(entry.path)
     return by_size
+
+
+def _without_hard_links(paths: list[str]) -> list[str]:
+    """Keep one name per file: hard links share the same bytes, not copies.
+    Garde un nom par fichier : des liens physiques partagent les mêmes octets.
+
+    os.stat is needed here: on Windows, os.scandir does not identify files.
+    os.stat est nécessaire : sous Windows, os.scandir n'identifie pas les fichiers.
+    """
+    if len(paths) < 2:
+        return paths
+    unique: dict[tuple[int, int], str] = {}
+    for path in paths:
+        try:
+            info = os.stat(path)
+        except OSError:
+            continue
+        unique.setdefault((info.st_dev, info.st_ino), path)
+    return list(unique.values())
 
 
 def _split(paths: list[str], digest: Callable[[str], bytes]) -> list[list[str]]:
