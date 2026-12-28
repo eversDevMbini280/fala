@@ -35,7 +35,10 @@ But immédiat : publier une v0.1 que d'autres peuvent installer.
 
 ## Règles valables pour toutes les versions
 
-- Chaque fonction existe dans le terminal **et** sur la page web.
+- Chaque fonction existe dans le terminal **et** sur la page web. Elle peut arriver d'un
+  côté avant l'autre : les actions de `cool` arrivent sur la page web en v0.4.
+- Seule la présentation peut n'exister que d'un côté : carte de l'espace, courbe, thème
+  clair et PDF sur la page web, `--json` dans le terminal.
 - Fala lit tout ce qui est accessible sans mot de passe administrateur.
 - Un élément que Fala ne reconnaît pas est affiché « non identifié », jamais caché.
 - Fala ne demande jamais le mot de passe administrateur. Quand une action en a besoin,
@@ -57,17 +60,16 @@ Déjà dans le code :
 
 À faire, dans cet ordre :
 
-1. Corriger le test npm qui échoue sur GitHub sous Linux.
-2. Scan complet en moins de 30 secondes. Aujourd'hui, les `node_modules` et `venv`
+1. Scan complet en moins de 30 secondes. Aujourd'hui, les `node_modules` et `venv`
    imbriqués sont mesurés plusieurs fois.
-3. Lire les tailles Docker (« 1.5GB ») et Flatpak, vides aujourd'hui.
-4. Trouver les caches : uv, pip, npm, Gradle, navigateurs.
-5. Vrais doublons, par contenu identique (voir « Doublons »).
-6. Une dizaine de fiches : rôle, risque, conséquences (voir « Fiches »).
-7. `cool` : reprendre un programme mis en pause, et prévenir de ce qui va se fermer
+2. Lire les tailles Docker (« 1.5GB ») et Flatpak, vides aujourd'hui.
+3. Trouver les caches : uv, pip, npm, Gradle, navigateurs.
+4. Vrais doublons, par contenu identique (voir « Doublons »).
+5. Une dizaine de fiches : rôle, risque, conséquences (voir « Fiches »).
+6. `cool` : reprendre un programme mis en pause, et prévenir de ce qui va se fermer
    avant d'arrêter un programme.
-8. Traduire les textes récents qui n'existent qu'en français.
-9. Finir le README avec son image de démo, puis publier sur PyPI.
+7. Traduire les textes récents qui n'existent qu'en français.
+8. Finir le README avec son image de démo, puis publier sur PyPI.
 
 ### v0.2 : comprendre
 
