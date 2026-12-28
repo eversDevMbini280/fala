@@ -25,7 +25,7 @@ const TEXTS = {
     failed: "Erreur : {message}",
     empty: "Lance un scan pour commencer.",
     risks: { vert: "se recrée", orange: "à vérifier", rouge: "à garder", inconnu: "à évaluer" },
-    itemHeaders: ["Nom", "Source", "Catégorie", "Version", "Taille", "Risque"],
+    itemHeaders: ["Nom", "Risque", "Taille", "Source", "Catégorie", "Version"],
     cpuHeaders: ["Processus", "PID", "CPU"],
     unidentified: "Non identifié",
     without: "Si tu l'enlèves : ",
@@ -59,7 +59,7 @@ const TEXTS = {
     failed: "Error: {message}",
     empty: "Run a scan to get started.",
     risks: { vert: "can come back", orange: "check first", rouge: "keep", inconnu: "to review" },
-    itemHeaders: ["Name", "Source", "Category", "Version", "Size", "Risk"],
+    itemHeaders: ["Name", "Risk", "Size", "Source", "Category", "Version"],
     cpuHeaders: ["Process", "PID", "CPU"],
     unidentified: "Unidentified",
     without: "Without it: ",
@@ -305,7 +305,7 @@ async function renderItems(items) {
   const cards = await cardsRequest;
   renderTable(items.map((item) => {
     const known = item.source !== "unidentified";
-    return [known ? item.name : text.unidentified, known ? item.source : "—", known ? item.category : "—", item.version || "—", formatSize(item.size), riskCell(item, cards)];
+    return [known ? item.name : text.unidentified, riskCell(item, cards), formatSize(item.size), known ? item.source : "—", known ? item.category : "—", item.version || "—"];
   }), text.itemHeaders);
 }
 

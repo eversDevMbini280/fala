@@ -77,6 +77,10 @@ def new_bytes(entry: os.DirEntry[str], linked: set[tuple[int, int]]) -> int:
     uv et pnpm lient un même fichier dans plusieurs projets : il existe une fois.
     """
     info = entry.stat(follow_symlinks=False)
+    if info.st_nlink == 0:
+        # On Windows, os.scandir leaves this out: ask for the full details.
+        # Sous Windows, os.scandir ne le dit pas : on demande le détail complet.
+        info = os.stat(entry.path, follow_symlinks=False)
     if info.st_nlink > 1:
         identity = (info.st_dev, info.st_ino)
         if identity in linked:
