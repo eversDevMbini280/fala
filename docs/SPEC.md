@@ -154,9 +154,9 @@ def run_scan() -> list[ScannedItem]:
 La check-list finale du guide, en entier, et les objectifs de la v0.1 :
 
 - [ ] Les 22 étapes du guide sont faites, dans l'ordre.
-- [ ] Les tests passent sur Linux, macOS et Windows.
-- [ ] Le README a son GIF, son tableau de commandes et son schéma Mermaid.
-- [ ] `LICENSE` (MIT) et `CONTRIBUTING.md` sont dans le dépôt.
+- [x] Les tests passent sur Linux, macOS et Windows.
+- [x] Le README a son GIF, son tableau de commandes et son schéma Mermaid.
+- [x] `LICENSE` (MIT) et `CONTRIBUTING.md` sont dans le dépôt.
 - [ ] Le paquet est publié sur PyPI.
 - [ ] `uvx le-fala` fonctionne sur un PC vierge.
 - [ ] `fala scan` respecte la limite de vitesse.
@@ -187,4 +187,7 @@ La check-list finale du guide, en entier, et les objectifs de la v0.1 :
 4. [x] Trouver les vrais doublons.
 5. [x] Écrire les premières fiches et afficher le risque.
 6. [x] Traduire les textes restés seulement en français.
-7. [ ] Changer le slogan, finir le README avec son image de démo, puis publier sur PyPI.
+7. [x] Changer le slogan et finir le README avec son image de démo.
+8. [ ] Publier sur PyPI. Avant : mettre des adresses complètes pour les images du README
+   (PyPI ne lit pas les chemins du dépôt), y remettre `uv tool install le-fala`, et essayer
+   Fala sur un vrai PC.

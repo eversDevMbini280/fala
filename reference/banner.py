@@ -70,5 +70,5 @@ def print_banner(console: Console, palette: str | None = None) -> None:
         for ch, color in row:
             line.append(ch, style=f"bold {color}" if color else "")
         console.print(line)
-    console.print(Text("comprends ton disque avant de le nettoyer", style=f"italic {MUTED}"))
+    console.print(Text("comprends ton PC avant d'y toucher", style=f"italic {MUTED}"))
     console.print()

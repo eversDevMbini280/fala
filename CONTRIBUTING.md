@@ -6,7 +6,7 @@ rien en v1 et n'envoie aucune donnée sur Internet.
 ## Installer
 
 ```bash
-git clone https://github.com/TON-COMPTE/fala.git
+git clone https://github.com/eversDevMbini280/fala.git
 cd fala
 uv sync
 ```
@@ -33,7 +33,8 @@ correctif.
 
 Un fichier dans `src/fala/scanners/`, une classe qui hérite de `Scanner`,
 `available()` qui répond selon le système, `scan()` qui renvoie des
-`ScannedItem`. Rien d'autre à toucher.
+`ScannedItem`. Ajoute-la à la liste de `src/fala/core/scan_service.py`, puis
+donne une fiche à ses éléments dans `src/fala/core/cards.py`.
 
 ## Style
 

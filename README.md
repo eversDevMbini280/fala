@@ -1,97 +1,116 @@
 <div align="center">
 
-<img src="docs/logo.png" alt="Logo de Fala" width="110">
+![Fala : comprends ton PC avant d'y toucher](docs/banner.png)
 
-# Fala
+**Comprends ton PC avant d'y toucher.**
 
-**Comprends ton disque avant de le nettoyer.**
+Fala montre ce qui remplit ton disque et ce qui chauffe ton processeur, puis
+t'explique chaque élément. La suppression au hasard, c'est fini.
 
-Un outil open source qui montre ce qui occupe ta place, ce qui est utile et
-ce qui peut partir.
-
-[![PyPI][pypi-badge]][pypi]
 [![Tests][ci-badge]][ci]
 ![Python][py-badge]
 ![MIT][mit-badge]
 
 </div>
 
-![Aperçu de Fala](docs/demo.gif)
+![Fala dans le terminal, puis sur sa page web](docs/demo.gif)
+
+<div align="center"><sub>Démonstration avec des données d'exemple.</sub></div>
 
 ## Pourquoi Fala ?
 
-- :mag: **Il explique** : chaque élément dit ce que c'est et s'il peut partir.
-- :shield: **Il protège** : simulation d'abord, corbeille ensuite, annulation
-  possible. La suppression n'arrive qu'en v0.4.
-- :computer: **Il reste chez toi** : tout tourne en local, sur `127.0.0.1`,
-  aucune donnée ne sort.
+Tu ouvres un outil de nettoyage. Il affiche `node_modules`, `~/.cache`, des images Docker
+et un gros bouton « Supprimer ». Mais que se passe-t-il si tu cliques ?
+
+- **Il explique.** Chaque élément reconnu a une fiche : ce que c'est, ce qui arrive si tu
+  l'enlèves, et ce qu'il faut vérifier avant.
+- **Il compte tout.** Ce que Fala ne reconnaît pas apparaît dans une ligne
+  « Non identifié ». Il ne devine jamais un risque.
+- **Il ne supprime rien.** Il affiche les commandes propres, mais ne les lance pas.
+- **Il reste chez toi.** Tout tourne sur `127.0.0.1` : pas de compte, pas de télémétrie.
 
 ## Installation
 
-```bash
-uv tool install le-fala
-```
-
-Guide détaillé : [installation](docs/INSTALLATION.md) · [utilisation](docs/UTILISATION.md)
-
-Sans installation :
+Il faut Linux et [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```bash
-uvx le-fala serve
+uv tool install git+https://github.com/eversDevMbini280/fala
 ```
 
-## Utilisation
+Puis lance ta première analyse :
+
+```bash
+fala scan
+```
+
+## Commandes
 
 | Commande | Ce qu'elle fait |
 |---|---|
-| `fala scan` | Analyse l'ordinateur (lecture seule) |
-| `fala search <texte>` | Cherche un élément dans le dernier scan |
+| `fala` | Ouvre le menu |
+| `fala scan` | Analyse le disque, en lecture seule |
+| `fala search <nom>` | Cherche un élément et affiche sa fiche |
 | `fala find --large 100` | Liste les éléments de plus de 100 Mo |
-| `fala find --category application` | Filtre par catégorie |
-| `fala top` | Montre les processus qui chauffent le processeur |
-| `fala cool` | Propose de calmer ces processus, avec ton accord |
-| `fala serve` ou `waka` | Ouvre l'interface web locale |
+| `fala report` | Résume la place prise par chaque source |
+| `fala duplicates` | Trouve les fichiers personnels au contenu identique |
+| `fala top` | Montre les processus qui utilisent le plus le processeur |
+| `fala cool` | Propose de calmer un processus, avec ton accord |
+| `fala serve` ou `waka` | Ouvre la page web locale |
 
-Options utiles : `--lang en` pour l'anglais, `--port 8800` pour changer de port,
-`--no-open` pour ne pas ouvrir le navigateur.
+Fala parle français et anglais : `fala --lang en scan`. Toutes les options sont dans le
+[guide d'utilisation](docs/UTILISATION.md).
 
-> [!WARNING]
-> Fala est jeune : lis toujours ce qu'il propose avant de confirmer.
+## Les niveaux de risque
+
+| Niveau | Ce que cela veut dire | Exemple |
+|---|---|---|
+| 🟢 se recrée | revient tout seul ou avec une commande | `node_modules` |
+| 🟠 à vérifier | peut encore servir | image Docker |
+| 🔴 à garder | à ne pas supprimer à la main | paquet apt, `~/.local` |
+| ⚪ à évaluer | Fala ne connaît pas et ne devine pas | « Non identifié » |
+
+## Ce que Fala sait lire
+
+- **Paquets :** apt, Snap, Flatpak, pip, npm.
+- **Développement :** Docker, `node_modules`, `venv`, nvm, Rust, Go, Gradle, modèles d'IA…
+- **Dossier personnel :** dossiers, caches, gros fichiers, corbeille.
+- **Système :** `/opt`, `/usr/local`, journaux et données de `/var`.
+
+Fala ne demande jamais `sudo`. Ce que ton compte ne peut pas lire est compté dans
+« Non identifié ».
 
 ## Comment ça marche
 
 ```mermaid
 flowchart LR
-    T[Terminal] --> C[Coeur]
-    W[Navigateur] -->|HTTP + JSON| S[Serveur FastAPI]
+    T[Terminal] --> C[Cœur]
+    W[Page web] -->|jeton local| S[Serveur sur 127.0.0.1]
     S --> C
-    C --> D[(SQLite)]
+    C --> A[Scanners en lecture seule]
+    C --> D[(SQLite, sur ton PC)]
 ```
 
-Le terminal appelle le cœur directement, la page passe par le serveur local avec
-un jeton régénéré à chaque lancement.
+Le jeton change à chaque lancement : un autre site ne peut pas interroger Fala.
+Les détails sont dans [l'architecture](docs/ARCHITECTURE.md).
 
 ## Feuille de route
 
-- [x] Scan Linux (lecture seule)
-- [x] Interface web locale sécurisée
-- [ ] Catégories et fiches « c'est quoi ça ? » (v0.2)
-- [ ] Doublons et fichiers anciens (v0.3)
-- [ ] Nettoyage avec corbeille et annulation (v0.4)
-- [ ] macOS et Windows
+- [x] **v0.1** : expliquer le disque et le processeur, sans rien supprimer
+- [ ] **v0.2** : plus de fiches, et `fala info <nom>`
+- [ ] **v0.3** : fichiers anciens
+- [ ] **v0.4** : nettoyage par la corbeille, avec simulation et annulation
+- [ ] Ensuite : macOS et Windows
 
 ## Contribuer
 
-Les idées, bugs et améliorations sont les bienvenus. Lis
-[CONTRIBUTING.md](CONTRIBUTING.md) pour commencer. Un bon premier pas : ajouter
-un scanner dans `src/fala/scanners/`.
+Une fiche fausse ou un élément mal reconnu ? Ouvre une
+[issue](https://github.com/eversDevMbini280/fala/issues). Pour proposer du code, lis
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 
-MIT : fais-en bon usage.
+[MIT](LICENSE)
 
-[pypi]: https://pypi.org/project/le-fala/
-[pypi-badge]: https://img.shields.io/pypi/v/le-fala
 [ci]: https://github.com/eversDevMbini280/fala/actions
 [ci-badge]: https://github.com/eversDevMbini280/fala/actions/workflows/ci.yml/badge.svg
 [py-badge]: https://img.shields.io/badge/python-3.12%2B-blue

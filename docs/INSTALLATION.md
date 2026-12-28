@@ -18,10 +18,11 @@ Ferme puis rouvre le terminal après l'installation.
 
 ## Installation pour le développement
 
-Depuis le dossier du projet :
+Récupère le projet, puis prépare-le :
 
 ```bash
-cd /chemin/vers/openFala/fala
+git clone https://github.com/eversDevMbini280/fala.git
+cd fala
 uv sync
 ```
 
@@ -71,5 +72,5 @@ uv run pytest -q
 uv build
 ```
 
-Le résultat attendu est `6 passed` pour les tests et deux fichiers dans `dist/`
+Tous les tests doivent passer, et `uv build` crée deux fichiers dans `dist/`
 (`.whl` et `.tar.gz`).

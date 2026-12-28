@@ -265,7 +265,7 @@ git log --oneline
 import typer
 from rich.console import Console
 
-app = typer.Typer(help="Fala : comprends ton disque avant de le nettoyer.")
+app = typer.Typer(help="Fala : comprends ton PC avant d'y toucher.")
 console = Console()
 
 
@@ -273,7 +273,7 @@ console = Console()
 def accueil(ctx: typer.Context):
     """Affiche l'accueil quand on tape juste `fala`."""
     if ctx.invoked_subcommand is None:
-        console.print("[bold]Fala[/bold] : comprends ton disque avant de le nettoyer")
+        console.print("[bold]Fala[/bold] : comprends ton PC avant d'y toucher")
         console.print("Tape [cyan]fala --help[/cyan] pour voir les commandes.")
 ```
 
@@ -705,7 +705,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-app = typer.Typer(help="Fala : comprends ton disque avant de le nettoyer.")
+app = typer.Typer(help="Fala : comprends ton PC avant d'y toucher.")
 console = Console()
 
 
@@ -713,7 +713,7 @@ console = Console()
 def accueil(ctx: typer.Context):
     """Affiche l'accueil quand on tape juste `fala`."""
     if ctx.invoked_subcommand is None:
-        console.print("[bold]Fala[/bold] : comprends ton disque avant de le nettoyer")
+        console.print("[bold]Fala[/bold] : comprends ton PC avant d'y toucher")
         console.print("Tape [cyan]fala --help[/cyan] pour voir les commandes.")
 
 
@@ -1165,7 +1165,7 @@ jobs:
 [project]
 name = "le-fala"
 version = "0.1.0"
-description = "Comprends ton disque avant de le nettoyer."
+description = "Comprends ton PC avant d'y toucher."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
@@ -1299,7 +1299,7 @@ Remplace `TON-COMPTE` par ton nom GitHub. Le même texte est dans le fichier `RE
 
 # Fala
 
-**Comprends ton disque avant de le nettoyer.**
+**Comprends ton PC avant d'y toucher.**
 
 Un outil open source qui montre ce qui occupe ta place, ce qui est utile
 et ce qui peut partir.
