@@ -1,4 +1,4 @@
-# Spécification de Fala (v1)
+# Spécification de Fala (v0.1)
 
 Ce document fixe ce que Fala fait, pour qui, et à quoi on reconnaîtra qu'il est fini.
 La roadmap détaillée est `docs/GUIDE_FALA.md` (22 étapes). L'architecture est dans
@@ -6,17 +6,27 @@ La roadmap détaillée est `docs/GUIDE_FALA.md` (22 étapes). L'architecture est
 
 ## Objectif
 
-Montrer ce qui occupe le disque, expliquer à quoi chaque élément sert et son niveau de
-risque, puis laisser l'utilisateur décider. Fala ne cherche pas à nettoyer plus vite :
-il cherche à éviter la suppression faite au hasard.
+Montrer ce qui occupe le disque et le processeur, expliquer à quoi chaque élément sert et
+son niveau de risque, puis laisser l'utilisateur décider. Fala ne cherche pas à nettoyer
+plus vite : il cherche à éviter la suppression faite au hasard.
+
+La première version publique est la v0.1, sur PyPI. Elle explique, sans rien supprimer.
+`top` et `cool` y comptent autant que l'analyse du disque.
+
+Slogan : « Comprends ton PC avant d'y toucher ». Il remplace « Comprends ton disque avant
+de le nettoyer » partout où l'ancien apparaît, bannière comprise.
 
 ## Non-objectifs
 
 - Pas de service en ligne : Fala lit le disque local, un serveur distant ne le peut pas.
 - Pas de compte, pas de synchronisation, pas de télémétrie.
-- Pas de nettoyage automatique en v1.
+- Pas de suppression de fichiers avant la v0.4.
 
 ## Publics
+
+La v0.1 vise d'abord les **développeurs Linux** : `node_modules`, environnements Python,
+images Docker et caches sont les premiers éléments expliqués. L'outil reste lisible par
+les autres :
 
 - **Débutants** : messages clairs, risque visible, rien d'irréversible par défaut.
 - **Experts** : options longues (`--large`, `--category`, `--limit`), filtres, sorties
@@ -25,30 +35,41 @@ il cherche à éviter la suppression faite au hasard.
 Un seul outil sert les deux : la différence se joue dans les options, pas dans deux
 interfaces séparées.
 
-## Périmètre de la v1
+## Périmètre de la v0.1
 
 **Dedans**
 
-- Scan Linux en lecture seule : paquets apt, snap, flatpak, caches et gros fichiers.
+- Scan Linux en lecture seule : paquets apt, snap, flatpak, pip et npm, images Docker,
+  outils de développement, dossier personnel, caches, gros fichiers et corbeille.
 - Enregistrement du dernier scan en SQLite, pour que `search` et `find` répondent vite.
-- Niveau de risque par élément, affiché en badge dans le terminal et sur la page.
+- Une dizaine de fiches « c'est quoi ça ? » écrites à la main : `node_modules`, venv,
+  Docker, caches, etc. Chaque fiche donne le niveau de risque de l'élément, affiché en
+  badge dans le terminal et sur la page.
+- Doublons : fichiers au contenu identique, avec la commande à part `fala duplicates`.
+- Rapport du dernier scan, avec export HTML et CSV.
 - Interface web locale : lancer un scan, suivre son avancement, chercher, filtrer.
 - Commandes : `fala`, `fala scan`, `fala search`, `fala find`, `fala top`, `fala cool`,
-  `fala serve`, `waka`.
+  `fala report`, `fala duplicates`, `fala serve`, `waka`.
 - Tests automatiques (sécurité de l'API, refroidissement) et CI sur trois systèmes.
 
 **Dehors, avec la version prévue**
 
 | Fonction | Version |
 |---|---|
-| Catégories par extension et fiches « c'est quoi ça ? » (`knowledge/`) | v0.2 |
+| Catégories par extension, fiches supplémentaires (`knowledge/`) | v0.2 |
 | `fala info <nom>` | v0.2 |
-| `fala find --duplicates` et `--old` | v0.3 |
+| `fala find --old` | v0.3 |
 | `fala clean` avec `--dry-run`, puis `fala undo` | v0.4 |
-| Scanners macOS (`/Applications`, Homebrew) et Windows | annexe, après la v1 |
+| Scanners macOS (`/Applications`, Homebrew) et Windows | annexe, après la v0.1 |
 
 La suppression ne branche jamais avant la v0.4 : plan d'abord, application ensuite,
 toujours via la corbeille, toujours avec journal.
+
+## Vitesse
+
+- `fala scan` complet : moins de 30 secondes pour 500 000 fichiers sur un SSD.
+- `fala duplicates` n'entre pas dans cette limite. Il compare d'abord les tailles, puis le
+  contenu des seuls fichiers de même taille.
 
 ## Langues
 
@@ -70,8 +91,8 @@ def run_scan() -> list[ScannedItem]:
 
 ## Systèmes
 
-- v1 : Linux (Ubuntu et dérivés en priorité).
-- macOS et Windows : hors v1, traités en annexe. Un scanner par système, `available()`
+- v0.1 : Linux (Ubuntu et dérivés en priorité).
+- macOS et Windows : hors v0.1, traités en annexe. Un scanner par système, `available()`
   décide, le reste du code ne change pas.
 - La CI tourne malgré tout sur Linux, macOS et Windows dès l'étape 15 du guide.
 
@@ -125,7 +146,7 @@ def run_scan() -> list[ScannedItem]:
 
 ## Critères de réussite
 
-La check-list finale du guide, en entier :
+La check-list finale du guide, en entier, et les objectifs de la v0.1 :
 
 - [ ] Les 22 étapes du guide sont faites, dans l'ordre.
 - [ ] Les tests passent sur Linux, macOS et Windows.
@@ -133,6 +154,10 @@ La check-list finale du guide, en entier :
 - [ ] `LICENSE` (MIT) et `CONTRIBUTING.md` sont dans le dépôt.
 - [ ] Le paquet est publié sur PyPI.
 - [ ] `uvx le-fala` fonctionne sur un PC vierge.
+- [ ] `fala scan` respecte la limite de vitesse.
+- [ ] Une dizaine de fiches sont écrites, avec leur niveau de risque.
+- [ ] `fala duplicates` ne signale que des fichiers au contenu identique.
+- [ ] Tous les textes affichés existent en français et en anglais.
 
 ## Décisions prises sur les incohérences du guide
 
@@ -145,6 +170,16 @@ La check-list finale du guide, en entier :
 2. **Version de `uv_build`.** On garde la version écrite par `uv init` sur la machine
    (`>=0.12.23,<0.13.0`), pas celle du guide (`>=0.11.7,<0.12.0`). Un build qui
    contredit l'outil installé casse au pire moment, celui de la publication.
-3. **Pas de faux risque.** `risk` ne vaut plus `"orange"` pour tout le monde. En v1 la
-   colonne existe mais reste à `"inconnu"`, et l'interface affiche « à évaluer » en
-   couleur atténuée. La v0.2 remplira la colonne avec de vraies règles.
+3. **Pas de faux risque.** `risk` ne vaut plus `"orange"` pour tout le monde. Seul un
+   élément qui a une fiche reçoit un niveau de risque. Les autres restent à `"inconnu"`,
+   et l'interface affiche « à évaluer » en couleur atténuée.
+
+## Chemin vers la v0.1
+
+1. [x] Corriger le test qui échoue sur GitHub.
+2. [ ] Corriger les tailles Docker (fait) et Flatpak (à faire).
+3. [ ] Accélérer le scan : dossier personnel et outils de développement.
+4. [ ] Trouver les vrais doublons.
+5. [ ] Écrire les premières fiches et afficher le risque.
+6. [ ] Traduire les textes restés seulement en français.
+7. [ ] Changer le slogan, finir le README avec son image de démo, puis publier sur PyPI.
