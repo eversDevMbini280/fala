@@ -1,6 +1,8 @@
 """Build read-only summaries from the last stored scan."""
 
+from collections import Counter
 from dataclasses import dataclass
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -28,25 +30,60 @@ class Report:
     timeline_count: int
 
 
+def _nearest_parent(path: Path, known: dict[Path, Item]) -> Item | None:
+    """Give the closest listed folder that contains this path.
+    Donne le dossier listé le plus proche qui contient ce chemin.
+    """
+    return next((known[parent] for parent in path.parents if parent in known), None)
+
+
+def size_by_source(items: list[Item]) -> dict[str, int]:
+    """Sum the sizes per source, counting each byte only once.
+    Additionne les tailles par source, en comptant chaque octet une seule fois.
+
+    An item stored inside another one is taken out of its container's share.
+    Un élément rangé dans un autre est retiré de la part de son contenant.
+    """
+    sizes = Counter({item.source: 0 for item in items})
+    located: dict[Path, Item] = {}
+    for item in items:
+        path = Path(item.path)
+        if not path.is_absolute():
+            sizes[item.source] += item.size or 0
+        elif path not in located or located[path].source == "home":
+            located[path] = item
+
+    # Home lists its big files and node_modules on top of the folders holding them.
+    # Home liste ses gros fichiers et node_modules en plus des dossiers parents.
+    places = {
+        path: item
+        for path, item in located.items()
+        if item.source != "home" or _nearest_parent(path, located) is None
+    }
+    for path, item in places.items():
+        size = item.size or 0
+        sizes[item.source] += size
+        parent = _nearest_parent(path, places)
+        if parent is not None:
+            sizes[parent.source] -= size
+    return dict(sizes)
+
+
 def build_report(db: Session, limit: int = 12) -> Report:
     """Build a bounded report from the last scan."""
     items = list(db.scalars(select(Item)).all())
-    grouped: dict[str, SourceSummary] = {}
-    for item in items:
-        current = grouped.get(item.source)
-        size = item.size or 0
-        if current is None:
-            grouped[item.source] = SourceSummary(item.source, 1, size)
-        else:
-            grouped[item.source] = SourceSummary(
-                current.source, current.count + 1, current.size + size
-            )
-    sources = sorted(grouped.values(), key=lambda summary: summary.size, reverse=True)
+    counts = Counter(item.source for item in items)
+    sizes = size_by_source(items)
+    sources = sorted(
+        (SourceSummary(source, counts[source], size) for source, size in sizes.items()),
+        key=lambda summary: summary.size,
+        reverse=True,
+    )
     largest = sorted(items, key=lambda item: item.size or 0, reverse=True)[:limit]
     timeline_count = db.scalar(select(TimelineEvent.id).limit(1))
     return Report(
         total_items=len(items),
-        total_size=sum(item.size or 0 for item in items),
+        total_size=sum(sizes.values()),
         sources=sources,
         largest=largest,
         timeline_count=0 if timeline_count is None else len(

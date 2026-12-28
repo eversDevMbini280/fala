@@ -2,7 +2,9 @@
 Vérifie les scanners optionnels des sources de paquets.
 """
 
-from fala.scanners.docker import DockerScanner
+import pytest
+
+from fala.scanners.docker import DockerScanner, _parse_size
 from fala.scanners.flatpak import FlatpakScanner
 from fala.scanners.snap import SnapScanner
 
@@ -42,3 +44,25 @@ def test_docker_scanner_parses_image(monkeypatch) -> None:
 
     assert item.path == "abc"
     assert item.size == 2_000_000_000
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("1.5GB", 1_500_000_000),
+        ("72.8MB", 72_800_000),
+        ("13.3kB", 13_300),
+        ("0B", 0),
+        ("1.2TB", 1_200_000_000_000),
+        ("2 GB", 2_000_000_000),
+        ("N/A", None),
+        ("", None),
+    ],
+)
+def test_docker_size_is_read_with_or_without_space(
+    raw: str, expected: int | None
+) -> None:
+    """Docker prints sizes without a space, such as 1.5GB.
+    Docker affiche les tailles sans espace, comme 1.5GB.
+    """
+    assert _parse_size(raw) == expected

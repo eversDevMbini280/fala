@@ -25,3 +25,16 @@ def test_duplicates_ignore_single_item() -> None:
     item = Item(name="fala", path="/a", size=10, source="apt", category="app", risk="inconnu")
 
     assert find_duplicates([item]) == []
+
+
+def test_duplicates_ignore_files_that_only_share_a_name() -> None:
+    """Two README files in two projects are not duplicates.
+    Deux fichiers README dans deux projets ne sont pas des doublons.
+    """
+    items = [
+        Item(name="README.md", path="/a/README.md", size=2, source="home"),
+        Item(name="README.md", path="/b/README.md", size=6, source="home"),
+        Item(name="README.md", path="/trash/README.md", size=6, source="trash"),
+    ]
+
+    assert find_duplicates(items) == []

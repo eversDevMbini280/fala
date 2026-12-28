@@ -5,6 +5,10 @@ from dataclasses import dataclass
 
 from .models import Item
 
+# Files often share a name (README.md): only their content could prove a copy.
+# Des fichiers ont souvent le même nom : seul leur contenu prouverait une copie.
+FILE_SOURCES = {"home", "trash"}
+
 
 @dataclass(frozen=True)
 class DuplicateGroup:
@@ -17,9 +21,13 @@ class DuplicateGroup:
 
 
 def find_duplicates(items: list[Item]) -> list[DuplicateGroup]:
-    """Group items sharing a normalized name across sources or paths."""
+    """Group software sharing a normalized name across sources or paths.
+    Regroupe les logiciels de même nom entre plusieurs sources ou emplacements.
+    """
     by_name: dict[str, list[Item]] = defaultdict(list)
     for item in items:
+        if item.source in FILE_SOURCES:
+            continue
         key = _normalize(item.name)
         if key:
             by_name[key].append(item)

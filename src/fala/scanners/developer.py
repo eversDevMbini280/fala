@@ -38,7 +38,7 @@ class DeveloperScanner(Scanner):
                 items.append(
                     ScannedItem(
                         name=match.group(1),
-                        path=str(root),
+                        path=str(entry),
                         size=size,
                         date=None,
                         source="pip",
