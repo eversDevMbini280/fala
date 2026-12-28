@@ -4,10 +4,10 @@
 
 # Fala
 
-**Comprends ton disque avant de le nettoyer.**
+**Comprends ton PC avant d'y toucher.**
 
-Un outil open source qui montre ce qui occupe ta place, ce qui est utile et
-ce qui peut partir.
+Un outil open source pour les développeurs Linux : il montre ce qui remplit ton
+disque, ce qui fait chauffer ton PC, et ce qui peut partir.
 
 [![PyPI][pypi-badge]][pypi]
 [![Tests][ci-badge]][ci]
@@ -21,8 +21,9 @@ ce qui peut partir.
 ## Pourquoi Fala ?
 
 - :mag: **Il explique** : chaque élément dit ce que c'est et s'il peut partir.
-- :shield: **Il protège** : simulation d'abord, corbeille ensuite, annulation
-  possible. La suppression n'arrive qu'en v0.4.
+- :shield: **Il protège** : aujourd'hui, il ne supprime aucun fichier. Le nettoyage
+  arrivera en v0.4 : aperçu d'abord, ton accord ensuite, et la corbeille pour tes
+  fichiers personnels.
 - :computer: **Il reste chez toi** : tout tourne en local, sur `127.0.0.1`,
   aucune donnée ne sort.
 
@@ -75,10 +76,15 @@ un jeton régénéré à chaque lancement.
 
 - [x] Scan Linux (lecture seule)
 - [x] Interface web locale sécurisée
-- [ ] Catégories et fiches « c'est quoi ça ? » (v0.2)
-- [ ] Doublons et fichiers anciens (v0.3)
-- [ ] Nettoyage avec corbeille et annulation (v0.4)
-- [ ] macOS et Windows
+- [ ] **v0.1, publier** : scan en moins de 30 secondes, caches, doublons par contenu,
+  premières fiches « c'est quoi ça ? »
+- [ ] **v0.2, comprendre** : fiches complètes, projets de code, Docker complet,
+  modèles d'IA, carte de l'espace, sortie JSON
+- [ ] **v0.3, suivre** : historique, fichiers anciens, mémoire, batterie, démarrage
+- [ ] **v0.4, nettoyer** : aperçu, corbeille, annulation, journal
+- [ ] Plus tard : paquet `.deb`, macOS et Windows
+
+Le détail est dans la [spécification](docs/SPEC.md).
 
 ## Contribuer
 
