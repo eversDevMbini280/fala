@@ -2,6 +2,7 @@
 
 import json
 import re
+from importlib.metadata import Distribution
 from pathlib import Path
 
 from .base import ScannedItem, Scanner
@@ -34,7 +35,7 @@ class DeveloperScanner(Scanner):
                 match = re.match(r"(.+?)-([0-9][^-]*)\.(?:dist|egg)-info$", entry.name)
                 if not match:
                     continue
-                size = _directory_size(entry)
+                size = _pip_package_size(entry)
                 items.append(
                     ScannedItem(
                         name=match.group(1),
@@ -117,6 +118,33 @@ class DeveloperScanner(Scanner):
                 )
             )
         return items
+
+
+def _pip_package_size(info: Path) -> int:
+    """Sum the files pip recorded for one package.
+    Additionne les fichiers que pip a notés pour un paquet.
+
+    Without that list, only the metadata folder is measured.
+    Sans cette liste, seul le dossier de métadonnées est mesuré.
+    """
+    try:
+        recorded = Distribution.at(info).files
+    except (OSError, ValueError):
+        recorded = None
+    if not recorded:
+        return _directory_size(info)
+
+    # The list is only text: a wrong line must not lead outside the folder.
+    # La liste n'est que du texte : une ligne fausse ne doit pas faire sortir.
+    root = info.parent.resolve()
+    total = 0
+    for path in {Path(file.locate()).resolve() for file in recorded}:
+        try:
+            if path.is_relative_to(root) and path.is_file():
+                total += path.stat().st_size
+        except OSError:
+            continue
+    return total
 
 
 def _directory_size(path: Path) -> int:

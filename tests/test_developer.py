@@ -48,3 +48,39 @@ def test_pip_items_have_their_own_path(tmp_path: Path, monkeypatch) -> None:
         str(root / "alpha-1.0.dist-info"),
         str(root / "beta-2.0.dist-info"),
     } <= paths
+
+
+def test_pip_size_includes_the_package_code(tmp_path: Path, monkeypatch) -> None:
+    """The size covers the files pip recorded, but nothing outside the folder.
+    La taille couvre les fichiers notés par pip, mais rien hors du dossier.
+    """
+    root = tmp_path / ".local/lib/python3.12/site-packages"
+    info = root / "alpha-1.0.dist-info"
+    info.mkdir(parents=True)
+    (root / "alpha").mkdir()
+    (root / "alpha" / "core.py").write_bytes(b"x" * 1000)
+    (tmp_path / "secret.txt").write_bytes(b"x" * 5000)
+    record = "alpha/core.py,,\nalpha/gone.py,,\n../../../../secret.txt,,\n"
+    (info / "RECORD").write_bytes(record.encode())
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+
+    items = DeveloperScanner()._pip_items()
+
+    sizes = [item.size for item in items if item.path == str(info)]
+    assert sizes == [1000]
+
+
+def test_pip_size_without_file_list_uses_the_metadata(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Without a list of files, only the metadata folder can be measured.
+    Sans liste de fichiers, seul le dossier de métadonnées est mesurable.
+    """
+    info = tmp_path / ".local/lib/python3.12/site-packages/beta-2.0.dist-info"
+    info.mkdir(parents=True)
+    (info / "METADATA").write_bytes(b"x" * 30)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+
+    items = DeveloperScanner()._pip_items()
+
+    assert [item.size for item in items if item.path == str(info)] == [30]

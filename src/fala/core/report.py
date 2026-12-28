@@ -46,7 +46,14 @@ def size_by_source(items: list[Item]) -> dict[str, int]:
     """
     sizes = Counter({item.source: 0 for item in items})
     located: dict[Path, Item] = {}
+    images: set[str] = set()
     for item in items:
+        # Docker lists one line per tag: the same image can come back.
+        # Docker affiche une ligne par étiquette : une image peut revenir.
+        if item.source == "docker":
+            if item.path in images:
+                continue
+            images.add(item.path)
         path = Path(item.path)
         if not path.is_absolute():
             sizes[item.source] += item.size or 0

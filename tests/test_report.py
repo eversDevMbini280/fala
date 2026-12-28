@@ -101,3 +101,16 @@ def test_items_without_a_real_path_are_all_counted() -> None:
     items = [_item("", 10, "apt"), _item("", 20, "apt"), _item("abc", 5, "docker")]
 
     assert size_by_source(items) == {"apt": 30, "docker": 5}
+
+
+def test_docker_image_with_two_tags_counts_once() -> None:
+    """Two tags of one image share the same bytes; another image adds its own.
+    Deux étiquettes d'une image partagent les mêmes octets ; une autre s'ajoute.
+    """
+    items = [
+        _item("abc", 500, "docker"),
+        _item("abc", 500, "docker"),
+        _item("def", 70, "docker"),
+    ]
+
+    assert size_by_source(items) == {"docker": 570}
