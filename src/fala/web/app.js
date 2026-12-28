@@ -4,7 +4,16 @@
 const TEXTS = {
   fr: {
     tagline: "Comprends ton disque avant de le nettoyer",
+    browserLink: "Ouvrir dans le navigateur",
     scan: "Lancer un scan",
+    top: "Top CPU",
+    cool: "Calmer le PC",
+    timeline: "Chronologie",
+    report: "Rapport",
+    html: "Télécharger HTML",
+    csv: "Télécharger CSV",
+    duplicates: "Doublons",
+    find: "Filtrer",
     search: "Rechercher…",
     searchLabel: "Rechercher un élément",
     running: "Scan en cours…",
@@ -17,7 +26,16 @@ const TEXTS = {
   },
   en: {
     tagline: "Understand your disk before you clean it",
+    browserLink: "Open in the browser",
     scan: "Run a scan",
+    top: "Top CPU",
+    cool: "Cool the PC",
+    timeline: "Timeline",
+    report: "Report",
+    html: "Download HTML",
+    csv: "Download CSV",
+    duplicates: "Duplicates",
+    find: "Filter",
     search: "Search…",
     searchLabel: "Search an item",
     running: "Scanning…",
@@ -33,10 +51,26 @@ const TEXTS = {
 const lang = (navigator.language || "en").slice(0, 2) === "fr" ? "fr" : "en";
 const text = TEXTS[lang];
 
-const list = document.getElementById("liste");
+const tablePanel = document.getElementById("table-panel");
+const tableTitle = document.getElementById("table-title");
+const tableDescription = document.getElementById("table-description");
+const tableSearch = document.getElementById("table-search");
+const tableCount = document.getElementById("table-count");
+const tableHead = document.getElementById("table-head");
+const tableBody = document.getElementById("table-body");
 const state = document.getElementById("etat");
 const search = document.getElementById("q");
 const scanButton = document.getElementById("scan");
+const topButton = document.getElementById("top");
+const coolButton = document.getElementById("cool");
+const browserLink = document.getElementById("browser-link");
+const reportButton = document.getElementById("report");
+const htmlButton = document.getElementById("export-html");
+const csvButton = document.getElementById("export-csv");
+const navigationButtons = [...document.querySelectorAll(".nav-button")];
+const findButton = document.getElementById("find");
+const large = document.getElementById("large");
+const category = document.getElementById("category");
 
 /** Fill one message with values, like `Done: {count} items`.
  *  Remplit un message avec des valeurs, comme `Terminé : {count} éléments`. */
@@ -50,7 +84,20 @@ function translatePage() {
   document.documentElement.lang = lang;
   document.title = "Fala";
   document.querySelector(".tagline").textContent = text.tagline;
+  browserLink.textContent = text.browserLink;
+  browserLink.href = "/";
   scanButton.textContent = text.scan;
+  topButton.textContent = text.top;
+  coolButton.textContent = text.cool;
+  reportButton.textContent = text.report;
+  htmlButton.textContent = text.html;
+  csvButton.textContent = text.csv;
+  navigationButtons.forEach((button) => {
+    const key = button.dataset.view;
+    if (key === "timeline") button.firstChild.textContent = `${text.timeline} `;
+    if (key === "duplicates") button.firstChild.textContent = `${text.duplicates} `;
+  });
+  findButton.textContent = text.find;
   search.placeholder = text.search;
   search.setAttribute("aria-label", text.searchLabel);
 }
@@ -105,6 +152,88 @@ function formatSize(bytes) {
   return `${Math.round(value / 1024)} Ko`;
 }
 
+/** Format an ISO date for the selected language.
+ *  Formate une date ISO dans la langue choisie. */
+function formatDate(value) {
+  return value ? new Date(value).toLocaleDateString(lang) : "—";
+}
+
+const SOURCE_STYLES = {
+  apt: { label: "APT", color: "green", view: "all" },
+  developer: { label: "Outils / frameworks", color: "blue", view: "all" },
+  snap: { label: "Snap", color: "red", view: "all" },
+  npm: { label: "npm", color: "yellow", view: "all" },
+  pip: { label: "pip", color: "orange", view: "all" },
+  flatpak: { label: "Flatpak", color: "violet", view: "all" },
+  docker: { label: "Docker", color: "slate", view: "all" },
+  home: { label: "Dossier personnel", color: "blue", view: "personal" },
+  trash: { label: "Corbeille", color: "dark", view: "trash" },
+};
+
+/** Render the stacked source bar and its legend.
+ *  Affiche la barre empilée par source et sa légende. */
+function renderSourceBreakdown(sources, total) {
+  const bar = document.getElementById("source-bar");
+  const legend = document.getElementById("source-legend");
+  bar.replaceChildren();
+  legend.replaceChildren();
+  const values = new Map(sources.map((source) => [source.source, source]));
+  const allSources = Object.keys(SOURCE_STYLES).map((source) => ({
+    source,
+    count: values.get(source)?.count || 0,
+    size: values.get(source)?.size || 0,
+  }));
+  for (const source of allSources) {
+    const style = SOURCE_STYLES[source.source];
+    const segment = document.createElement("button");
+    segment.className = `source-segment source-segment--${style.color}`;
+    segment.style.width = source.size ? `${Math.max((source.size / total) * 100, 1)}%` : "0";
+    segment.title = `${style.label} · ${formatSize(source.size)}`;
+    segment.addEventListener("click", () => showSection(style.view));
+    bar.appendChild(segment);
+
+    const entry = document.createElement("button");
+    entry.className = `legend-entry legend-entry--${style.color}`;
+    entry.addEventListener("click", () => showSection(style.view));
+    const marker = document.createElement("i");
+    marker.className = "legend-marker";
+    const label = document.createElement("span");
+    label.textContent = style.label;
+    const value = document.createElement("strong");
+    value.textContent = `${formatSize(source.size)} · ${source.count} éléments`;
+    entry.append(marker, label, value);
+    legend.appendChild(entry);
+  }
+}
+
+/** Load the facts displayed in the audit header.
+ *  Charge les informations affichées dans l'en-tête de l'audit. */
+async function loadSystemFacts() {
+  try {
+    const facts = await api("/system");
+    document.getElementById("fact-system").textContent = facts.system;
+    document.getElementById("fact-installed").textContent = formatDate(facts.installed_at);
+    document.getElementById("fact-generated").textContent = new Date(facts.generated_at).toLocaleString(lang);
+    document.getElementById("fact-disk").textContent = `${formatSize(facts.disk_used)} utilisés sur ${formatSize(facts.disk_total)} · ${formatSize(facts.disk_free)} libres`;
+    document.getElementById("fact-trash").textContent = `${formatSize(facts.trash_size)} · ${facts.trash_count} éléments`;
+    const report = await api("/report");
+    renderSourceBreakdown(report.sources, report.total_size || 1);
+    setNavCount("summary", report.sources.length);
+    setNavCount("all", report.total_items);
+    setNavCount("largest", Math.min(report.total_items, 100));
+    const [timeline, duplicates] = await Promise.all([api("/timeline"), api("/duplicates")]);
+    setNavCount("timeline", timeline.length);
+    setNavCount("duplicates", duplicates.length);
+  } catch (error) {
+    showState(error.message, "error");
+  }
+}
+
+function setNavCount(view, count) {
+  const button = navigationButtons.find((entry) => entry.dataset.view === view);
+  if (button) button.querySelector("b").textContent = count;
+}
+
 /** Build one card for an item, using text only.
  *  Construit une carte pour un élément, en texte seulement. */
 function renderItem(item) {
@@ -123,40 +252,181 @@ function renderItem(item) {
   risk.className = "risk";
   risk.textContent = text.risk;
 
+  const recommendation = document.createElement("span");
+  recommendation.className = "card__recommendation";
+  recommendation.textContent = item.recommendation || "";
+
   const size = document.createElement("span");
   size.className = "card__size";
   size.textContent = formatSize(item.size);
 
-  row.append(name, source, risk, size);
+  row.append(name, source, risk, size, recommendation);
   return row;
 }
 
 /** Replace the list with the given items, or an empty state.
  *  Remplace la liste par les éléments reçus, ou par un état vide. */
 function renderItems(items) {
-  if (items.length === 0) {
-    const empty = document.createElement("li");
-    empty.className = "empty";
-    empty.textContent = text.empty;
-    list.replaceChildren(empty);
-    return;
-  }
-  const fragment = document.createDocumentFragment();
-  for (const item of items.slice(0, 100)) {
-    fragment.appendChild(renderItem(item));
-  }
-  list.replaceChildren(fragment);
+  renderTable(items.map((item) => [item.name, item.source, item.category, item.version || "—", formatSize(item.size), item.recommendation || "—"]), ["Nom", "Source", "Catégorie", "Version", "Taille", "Recommandation"]);
 }
+
+/** Render one colored report table.
+ *  Affiche un tableau de rapport coloré. */
+function renderTable(rows, headers) {
+  tableHead.replaceChildren();
+  tableBody.replaceChildren();
+  headers.forEach((header) => {
+    const cell = document.createElement("th");
+    cell.textContent = header;
+    tableHead.appendChild(cell);
+  });
+  rows.slice(0, 500).forEach((values) => {
+    const row = document.createElement("tr");
+    values.forEach((value) => {
+      const cell = document.createElement("td");
+      cell.textContent = value == null ? "—" : String(value);
+      row.appendChild(cell);
+    });
+    tableBody.appendChild(row);
+  });
+  tableCount.textContent = `${rows.length} lignes`;
+  if (!rows.length) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = headers.length;
+    cell.textContent = text.empty;
+    row.appendChild(cell);
+    tableBody.appendChild(row);
+  }
+}
+
+function setTable(view, title, description) {
+  tablePanel.className = `table-panel table-panel--${view}`;
+  tableTitle.textContent = title;
+  tableDescription.textContent = description;
+}
+
+tableSearch.addEventListener("input", () => {
+  const query = tableSearch.value.toLowerCase();
+  [...tableBody.rows].forEach((row) => {
+    row.hidden = query && !row.textContent.toLowerCase().includes(query);
+  });
+});
 
 /** Load the items that match the search field.
  *  Charge les éléments qui correspondent à la recherche. */
 async function refresh() {
   try {
-    const items = await api(`/items?q=${encodeURIComponent(search.value)}`);
+    const params = new URLSearchParams({ q: search.value });
+    if (large.value) params.set("large", large.value);
+    if (category.value) params.set("category", category.value);
+    const items = await api(`/items?${params}`);
     renderItems(items);
   } catch (error) {
     showState(error.message, "error");
   }
+}
+
+/** Show CPU information returned by a read-only CPU action.
+ *  Affiche les informations CPU renvoyées par une action en lecture seule. */
+async function showCpu(path, message) {
+  try {
+    showState(message);
+    const report = await api(path);
+    const temperature = report.temperature == null ? "—" : `${Math.round(report.temperature)} °C`;
+    const items = report.processes.map((process) => ({
+      name: `${process.name} (PID ${process.pid})`,
+      source: `${Math.round(process.cpu)} % CPU`,
+      risk: text.risk,
+      size: 0,
+    }));
+    showState(`${message} · ${temperature}`);
+    renderItems(items);
+  } catch (error) {
+    showState(error.message, "error");
+  }
+}
+
+/** Show recent APT actions from the last scan.
+ *  Affiche les actions APT récentes du dernier scan. */
+async function showTimeline() {
+  try {
+    showState(text.timeline);
+    const events = await api("/timeline");
+    setTable("timeline", "Chronologie complète", "Installations, mises à jour et suppressions.");
+    renderTable(events.map((event) => [formatDate(event.occurred_at), event.action, event.source, event.package, `${event.old_version} → ${event.new_version}`]), ["Date", "Action", "Source", "Nom", "Version"]);
+    showState(`${text.timeline} · ${events.length}`);
+  } catch (error) {
+    showState(error.message, "error");
+  }
+}
+
+/** Show the summary returned by the last scan.
+ *  Affiche le résumé renvoyé par le dernier scan. */
+async function showReport() {
+  try {
+    const report = await api("/report");
+    setTable("summary", "Résumé par source", "Ce que chaque famille occupe sur le disque.");
+    renderTable(report.sources.map((source) => [source.source, source.count, formatSize(source.size), `${((source.size / report.total_size) * 100).toFixed(1)} %`]), ["Source", "Éléments", "Taille totale", "Part"]);
+    showState(`${text.report} · ${report.total_items}`);
+  } catch (error) {
+    showState(error.message, "error");
+  }
+}
+
+/** Download a report generated by the local server.
+ *  Télécharge un rapport produit par le serveur local. */
+async function downloadReport(path, filename) {
+  try {
+    const response = await fetch(`/api${path}`, {
+      headers: { "X-Fala-Token": token, "X-Fala-Lang": lang },
+    });
+    if (!response.ok) throw new Error(fill(text.httpError, { status: response.status }));
+    const blob = await response.blob();
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  } catch (error) {
+    showState(error.message, "error");
+  }
+}
+
+/** Show explainable duplicate groups from the last scan.
+ *  Affiche les groupes de doublons explicables du dernier scan. */
+async function showDuplicates() {
+  try {
+    const groups = await api("/duplicates");
+    setTable("duplicates", "Doublons", "Éléments présents par plusieurs sources ou emplacements.");
+    renderTable(groups.flatMap((group) => group.items.map((item) => [group.key, group.reason, item.source, item.name, formatSize(item.size)])), ["Groupe", "Raison", "Source", "Nom", "Taille"]);
+    showState(`${text.duplicates} · ${groups.length}`);
+  } catch (error) {
+    showState(error.message, "error");
+  }
+}
+
+/** Load one section of the audit report.
+ *  Charge une section du rapport d'audit. */
+async function showSection(view) {
+  navigationButtons.forEach((button) => {
+    button.classList.toggle("nav-button--active", button.dataset.view === view);
+  });
+  if (view === "summary") return showReport();
+  if (view === "timeline") return showTimeline();
+  if (view === "duplicates") return showDuplicates();
+  const params = new URLSearchParams();
+  if (view === "largest") params.set("large", "100");
+  if (view === "reconstructible") params.set("category", "reconstructible");
+  if (view === "large-files") params.set("category", "large-file");
+  if (view === "personal" || view === "folders") params.set("category", "personal");
+  if (view === "trash") params.set("category", "trash");
+  if (view === "hidden") params.set("q", ".");
+  const items = await api(`/items?${params}`);
+  const button = navigationButtons.find((entry) => entry.dataset.view === view);
+  setTable(view, button.textContent.replace("—", ""), "Éléments trouvés dans le dernier scan.");
+  renderItems(items);
+  showState(`${view} · ${items.length}`);
 }
 
 /** Ask the server for a scan state until it finishes.
@@ -200,6 +470,18 @@ async function runScan() {
 }
 
 translatePage();
+loadSystemFacts();
 scanButton.addEventListener("click", runScan);
 search.addEventListener("input", refresh);
-refresh();
+findButton.addEventListener("click", refresh);
+topButton.addEventListener("click", () => showCpu("/cpu", text.top));
+coolButton.addEventListener("click", () => showCpu("/cool", text.cool));
+reportButton.addEventListener("click", showReport);
+htmlButton.addEventListener("click", () => downloadReport("/report.html", "fala-report.html"));
+csvButton.addEventListener("click", () => downloadReport("/report.csv", "fala-report.csv"));
+navigationButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    showSection(button.dataset.view).catch((error) => showState(error.message, "error"));
+  });
+});
+showReport();

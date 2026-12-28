@@ -4,6 +4,7 @@ Commandes du terminal : fala, fala scan, fala serve (et le raccourci waka).
 
 from __future__ import annotations
 
+import shlex
 import threading
 import webbrowser
 from importlib.metadata import PackageNotFoundError, version
@@ -32,6 +33,8 @@ MENU = (
     ("4", "top", "cli.menu.top"),
     ("5", "cool", "cli.menu.cool"),
     ("6", "serve", "cli.menu.serve"),
+    ("7", "report", "cli.menu.report"),
+    ("8", "duplicates", "cli.menu.duplicates"),
 )
 
 
@@ -85,11 +88,12 @@ def run_scan() -> None:
     Analyse la machine et enregistre le résultat.
     """
     from fala.core.scan_service import run_scan as scan_machine
+    from fala.core.scan_service import run_timeline
     from fala.core.storage import save_scan
 
     with console.status(t("cli.scan.running", get_lang())):
         items = scan_machine()
-        save_scan(items)
+        save_scan(items, run_timeline())
     items.sort(key=lambda item: item.size or 0, reverse=True)
     show_items(items[:15])
     console.print(t("cli.scan.done", get_lang(), count=len(items)))
@@ -199,6 +203,39 @@ def run_cool(threshold: int = 20) -> None:
             console.print(t("cli.cool.failed", lang, error=exc))
 
 
+def run_report() -> None:
+    """Print the summary of the last scan."""
+    from fala.core.database import SessionLocal
+    from fala.core.models import create_tables
+    from fala.core.report import build_report
+
+    create_tables()
+    with SessionLocal() as db:
+        report = build_report(db)
+    console.print(f"{report.total_items} éléments · {report.total_size:,} octets")
+    table = Table("Source", "Éléments", "Octets")
+    for source in report.sources:
+        table.add_row(source.source, str(source.count), f"{source.size:,}")
+    console.print(table)
+
+
+def run_duplicates() -> None:
+    """Print explainable duplicate groups from the last scan."""
+    from sqlalchemy import select
+
+    from fala.core.database import SessionLocal
+    from fala.core.duplicates import find_duplicates
+    from fala.core.models import Item, create_tables
+
+    create_tables()
+    with SessionLocal() as db:
+        groups = find_duplicates(list(db.scalars(select(Item)).all()))
+    table = Table("Groupe", "Raison", "Taille")
+    for group in groups[:100]:
+        table.add_row(group.key, group.reason, f"{group.size:,}")
+    console.print(table)
+
+
 def run_serve(port: int = 8765, open_browser: bool = True) -> None:
     """Start the local server and print its URL.
     Lance le serveur local et affiche l'URL.
@@ -212,6 +249,7 @@ def run_serve(port: int = 8765, open_browser: bool = True) -> None:
     console.print(
         f"{t('cli.serve.interface', lang)}[link={url}]{url}[/link]", soft_wrap=True
     )
+    console.print(t("cli.serve.browser", lang))
     console.print(t("cli.serve.stop", lang))
     if open_browser:
         threading.Timer(1.0, webbrowser.open, args=[url]).start()
@@ -258,21 +296,45 @@ def menu_loop() -> None:
         answer = console.input("[bold cyan]\\[>][/bold cyan] ").strip()
         if not answer or answer in {"q", "quit"}:
             return
-        if answer == "1":
+        try:
+            parts = shlex.split(answer)
+        except ValueError:
+            parts = []
+        command = parts[0].lower() if parts else ""
+        if command in {"1", "scan"}:
             run_scan()
-        elif answer == "2":
-            text = console.input(f"{t('cli.menu.ask_search', lang)} ").strip()
+        elif command in {"2", "search"}:
+            text = (
+                " ".join(parts[1:])
+                or console.input(f"{t('cli.menu.ask_search', lang)} ").strip()
+            )
             if text:
                 run_search(text)
-        elif answer == "3":
-            raw = console.input(f"{t('cli.menu.ask_large', lang)} ").strip()
-            run_find(large=int(raw) if raw.isdigit() else None)
-        elif answer == "4":
+        elif command in {"3", "find"}:
+            large = None
+            category = None
+            for index, part in enumerate(parts[1:]):
+                if part == "--large" and index + 2 <= len(parts):
+                    raw = parts[index + 2]
+                    large = int(raw) if raw.isdigit() else None
+                if part == "--category" and index + 2 <= len(parts):
+                    category = parts[index + 2]
+            if len(parts) == 1:
+                raw = console.input(f"{t('cli.menu.ask_large', lang)} ").strip()
+                large = int(raw) if raw.isdigit() else None
+            run_find(large=large, category=category)
+        elif command in {"4", "top"}:
             run_top()
-        elif answer == "5":
+        elif command in {"5", "cool"}:
             run_cool()
-        elif answer == "6":
+        elif command in {"6", "serve"}:
             run_serve()
+        elif command in {"7", "report"}:
+            run_report()
+        elif command in {"8", "duplicates"}:
+            run_duplicates()
+        else:
+            console.print("Commande inconnue. Utilise un numéro ou une commande Fala.")
         console.print()
 
 
@@ -339,6 +401,18 @@ def cool(
     Propose de calmer les processus qui font chauffer le PC.
     """
     run_cool(threshold)
+
+
+@app.command()
+def report() -> None:
+    """Show the summary of the last scan."""
+    run_report()
+
+
+@app.command()
+def duplicates() -> None:
+    """Show explainable duplicate groups."""
+    run_duplicates()
 
 
 @app.command()

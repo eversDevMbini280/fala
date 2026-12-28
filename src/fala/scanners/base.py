@@ -18,6 +18,10 @@ class ScannedItem:
     date: datetime | None
     source: str  # "apt", "snap", "files"...
     category: str  # "application", "systeme", "perso"...
+    version: str | None = None
+    origin: str | None = None
+    installed_at: datetime | None = None
+    details: str | None = None
 
 
 class Scanner:

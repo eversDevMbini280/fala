@@ -32,6 +32,8 @@ ce qui peut partir.
 uv tool install le-fala
 ```
 
+Guide détaillé : [installation](docs/INSTALLATION.md) · [utilisation](docs/UTILISATION.md)
+
 Sans installation :
 
 ```bash
@@ -90,7 +92,7 @@ MIT : fais-en bon usage.
 
 [pypi]: https://pypi.org/project/le-fala/
 [pypi-badge]: https://img.shields.io/pypi/v/le-fala
-[ci]: https://github.com/TON-COMPTE/fala/actions
-[ci-badge]: https://github.com/TON-COMPTE/fala/actions/workflows/ci.yml/badge.svg
+[ci]: https://github.com/eversDevMbini280/fala/actions
+[ci-badge]: https://github.com/eversDevMbini280/fala/actions/workflows/ci.yml/badge.svg
 [py-badge]: https://img.shields.io/badge/python-3.12%2B-blue
 [mit-badge]: https://img.shields.io/badge/licence-MIT-green

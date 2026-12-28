@@ -6,6 +6,13 @@ Fala est un outil open source : commande de terminal + interface web locale
 ## Règle n°1 : ne rien générer sans accord
 - Tu ne crées, ne modifies et ne supprimes AUCUN fichier sans mon "oui" explicite.
 - Tu ne lances aucune commande qui modifie quelque chose (installation, git, suppression) sans accord.
+- Quand je donne une autorisation explicite pour l'objectif en cours, tu peux exécuter
+  tout le code et générer tous les fichiers nécessaires à cet objectif, sans demander
+  une validation intermédiaire pour chaque sous-tâche.
+- Sans autorisation explicite, tu avances étape par étape et tu t'arrêtes pour demander
+  mon accord avant toute génération ou modification.
+- Si je demande explicitement de reprendre « étape par étape », cette demande annule
+  l'autorisation globale précédente et tu reprends le fonctionnement par étapes.
 - Avant CHAQUE étape de la roadmap (docs/GUIDE_FALA.pdf), tu présentes :
   1. ce que l'étape va faire et pourquoi,
   2. la liste des fichiers touchés,

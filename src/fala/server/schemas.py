@@ -2,6 +2,8 @@
 JSON renvoyé par l'API.
 """
 
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict
 
 
@@ -28,6 +30,12 @@ class ItemOut(BaseModel):
     source: str
     category: str
     risk: str
+    version: str | None
+    origin: str | None
+    installed_at: datetime | None
+    details: str | None
+    confidence: str | None
+    recommendation: str | None
 
 
 class ScanStartedOut(BaseModel):
@@ -46,3 +54,76 @@ class ScanStateOut(BaseModel):
     status: str
     found: int | None = None
     message: str | None = None
+
+
+class TimelineEventOut(BaseModel):
+    """One historical event returned by the API.
+    Un événement historique renvoyé par l'API.
+    """
+
+    occurred_at: datetime
+    action: str
+    source: str
+    package: str
+    old_version: str
+    new_version: str
+
+
+class SourceSummaryOut(BaseModel):
+    """One source in the scan summary."""
+
+    source: str
+    count: int
+    size: int
+
+
+class ReportOut(BaseModel):
+    """Main facts of the last scan."""
+
+    total_items: int
+    total_size: int
+    sources: list[SourceSummaryOut]
+    largest: list[ItemOut]
+    timeline_count: int
+
+
+class DuplicateGroupOut(BaseModel):
+    """One explainable duplicate group."""
+
+    key: str
+    reason: str
+    size: int
+    items: list[ItemOut]
+
+
+class SystemInfoOut(BaseModel):
+    """Facts displayed in the audit header."""
+
+    system: str
+    generated_at: datetime
+    installed_at: datetime | None
+    disk_total: int
+    disk_used: int
+    disk_free: int
+    trash_size: int
+    trash_count: int
+
+
+class ProcessOut(BaseModel):
+    """One process shown by the CPU tools.
+    Un processus affiché par les outils CPU.
+    """
+
+    pid: int
+    name: str
+    cpu: float
+
+
+class CpuOut(BaseModel):
+    """Temperature and processes using the CPU.
+    Température et processus qui utilisent le CPU.
+    """
+
+    temperature: float | None
+    processes: list[ProcessOut]
+    protected: int

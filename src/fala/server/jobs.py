@@ -5,7 +5,7 @@ Lance les scans en tâche de fond pour que la page n'attende jamais.
 import threading
 import uuid
 
-from fala.core.scan_service import run_scan
+from fala.core.scan_service import run_scan, run_timeline
 from fala.core.storage import save_scan
 
 JOBS: dict[str, dict] = {}
@@ -27,7 +27,7 @@ def _work(job_id: str) -> None:
     """
     try:
         found = run_scan()
-        save_scan(found)
+        save_scan(found, run_timeline())
         JOBS[job_id] = {"status": "done", "found": len(found)}
     except Exception as exc:  # noqa: BLE001 — un thread ne meurt pas en silence
         JOBS[job_id] = {"status": "error", "message": str(exc)}

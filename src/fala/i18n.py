@@ -22,6 +22,8 @@ MESSAGES: dict[str, dict[str, str]] = {
     "cli.menu.top": {"fr": "voir les processus actifs", "en": "see active processes"},
     "cli.menu.cool": {"fr": "calmer le PC", "en": "cool the PC"},
     "cli.menu.serve": {"fr": "ouvrir l'interface web", "en": "open the web interface"},
+    "cli.menu.report": {"fr": "voir le rapport", "en": "show the report"},
+    "cli.menu.duplicates": {"fr": "voir les doublons", "en": "show duplicates"},
     "cli.menu.ask_search": {"fr": "Texte à chercher :", "en": "Text to search:"},
     "cli.menu.ask_large": {
         "fr": "Taille minimale en Mo (vide pour tout) :",
@@ -36,7 +38,14 @@ MESSAGES: dict[str, dict[str, str]] = {
         "fr": "{count} éléments trouvés.",
         "en": "{count} items found.",
     },
-    "cli.serve.interface": {"fr": "Interface : ", "en": "Interface: "},
+    "cli.serve.interface": {
+        "fr": "Interface web locale : ",
+        "en": "Local web interface: ",
+    },
+    "cli.serve.browser": {
+        "fr": "Ouvre cette adresse dans ton navigateur.",
+        "en": "Open this address in your browser.",
+    },
     "cli.serve.stop": {"fr": "Ctrl+C pour arrêter.", "en": "Ctrl+C to stop."},
     "cli.results": {
         "fr": "{count} résultat(s).",

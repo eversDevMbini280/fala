@@ -4,7 +4,7 @@ Tables stockées dans SQLite : scans, items, journal de nettoyage.
 
 from datetime import datetime
 
-from sqlalchemy import ForeignKey
+from sqlalchemy import ForeignKey, inspect, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base, engine
@@ -15,6 +15,25 @@ def create_tables() -> None:
     Crée les tables qui n'existent pas encore.
     """
     Base.metadata.create_all(engine)
+    _migrate_item_columns()
+
+
+def _migrate_item_columns() -> None:
+    """Add nullable item columns missing from an older Fala database."""
+    inspector = inspect(engine)
+    columns = {column["name"] for column in inspector.get_columns("items")}
+    additions = {
+        "version": "TEXT",
+        "origin": "TEXT",
+        "installed_at": "DATETIME",
+        "details": "TEXT",
+        "confidence": "TEXT",
+        "recommendation": "TEXT",
+    }
+    missing = ((name, column_type) for name, column_type in additions.items() if name not in columns)
+    with engine.begin() as connection:
+        for name, column_type in missing:
+            connection.execute(text(f"ALTER TABLE items ADD COLUMN {name} {column_type}"))
 
 
 class Scan(Base):
@@ -27,6 +46,7 @@ class Scan(Base):
     created_at: Mapped[datetime] = mapped_column(default=datetime.now)
     system: Mapped[str]
     items: Mapped[list["Item"]] = relationship(back_populates="scan")
+    events: Mapped[list["TimelineEvent"]] = relationship(back_populates="scan")
 
 
 class Item(Base):
@@ -43,7 +63,30 @@ class Item(Base):
     source: Mapped[str]
     category: Mapped[str]
     risk: Mapped[str]  # "inconnu" en v1 ; la v0.2 met "rouge", "orange" ou "vert"
+    version: Mapped[str | None]
+    origin: Mapped[str | None]
+    installed_at: Mapped[datetime | None]
+    details: Mapped[str | None]
+    confidence: Mapped[str | None]
+    recommendation: Mapped[str | None]
     scan: Mapped[Scan] = relationship(back_populates="items")
+
+
+class TimelineEvent(Base):
+    """One historical package action from a scan.
+    Une action historique de paquet issue d'un scan.
+    """
+
+    __tablename__ = "timeline_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    scan_id: Mapped[int] = mapped_column(ForeignKey("scans.id"))
+    occurred_at: Mapped[datetime]
+    action: Mapped[str]
+    source: Mapped[str]
+    package: Mapped[str]
+    old_version: Mapped[str]
+    new_version: Mapped[str]
+    scan: Mapped[Scan] = relationship(back_populates="events")
 
 
 class CleanupJournal(Base):
