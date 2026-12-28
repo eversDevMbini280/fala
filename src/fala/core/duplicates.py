@@ -9,6 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from fala.scanners.base import readable
 from fala.scanners.home import RECONSTRUCTIBLE
 
 MEGABYTE = 1024 * 1024
@@ -40,7 +41,7 @@ def find_duplicates(root: Path, min_size: int = MEGABYTE) -> list[DuplicateGroup
     Seuls les fichiers de même taille sont ouverts, et souvent leur début suffit.
     """
     groups = [
-        DuplicateGroup(size, sorted(_readable(path) for path in same_content))
+        DuplicateGroup(size, sorted(readable(path) for path in same_content))
         for size, same_size in _files_by_size(root, max(min_size, 1)).items()
         for same_start in _split(_without_hard_links(same_size), _start_digest)
         for same_content in _split(same_start, _full_digest)
@@ -124,10 +125,3 @@ def _full_digest(path: str) -> bytes:
     """
     with open(path, "rb") as file:
         return hashlib.file_digest(file, "sha256").digest()
-
-
-def _readable(path: str) -> str:
-    """Make any file name printable, even one that is not valid UTF-8.
-    Rend tout nom de fichier affichable, même s'il n'est pas en UTF-8 valide.
-    """
-    return os.fsencode(path).decode("utf-8", errors="replace")

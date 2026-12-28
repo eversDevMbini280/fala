@@ -8,6 +8,16 @@ from datetime import datetime
 from pathlib import Path
 
 
+def readable(text: str) -> str:
+    """Replace what UTF-8 cannot write, so any name can be shown and stored.
+    Remplace ce que l'UTF-8 ne sait pas écrire, pour afficher et enregistrer tout nom.
+
+    Old files may have names in another encoding; each bad byte becomes ``?``.
+    De vieux fichiers ont un autre encodage ; chaque octet fautif devient ``?``.
+    """
+    return text.encode("utf-8", errors="replace").decode("utf-8")
+
+
 @dataclass
 class ScannedItem:
     """One element found on the machine.
@@ -24,6 +34,15 @@ class ScannedItem:
     origin: str | None = None
     installed_at: datetime | None = None
     details: str | None = None
+
+    def __post_init__(self) -> None:
+        """Clean the texts that come from the disk, before any use.
+        Nettoie les textes venus du disque, avant tout usage.
+        """
+        self.name = readable(self.name)
+        self.path = readable(self.path)
+        if self.version is not None:
+            self.version = readable(self.version)
 
 
 class Scanner:
