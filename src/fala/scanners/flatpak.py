@@ -1,9 +1,20 @@
 """Read installed Flatpak applications without changing the system."""
 
+import re
 import shutil
 import subprocess
 
 from .base import ScannedItem, Scanner
+
+# Flatpak translates its units with the system language.
+# Flatpak traduit ses unités selon la langue du système.
+UNITS = {
+    **dict.fromkeys(("b", "byte", "bytes", "octet", "octets"), 1),
+    **dict.fromkeys(("kb", "ko"), 1000),
+    **dict.fromkeys(("mb", "mo"), 1000**2),
+    **dict.fromkeys(("gb", "go"), 1000**3),
+    **dict.fromkeys(("tb", "to"), 1000**4),
+}
 
 
 class FlatpakScanner(Scanner):
@@ -49,13 +60,14 @@ class FlatpakScanner(Scanner):
 
 
 def _parse_size(value: str) -> int | None:
-    """Convert a Flatpak size such as ``1.2 GB`` to bytes."""
-    parts = value.strip().split()
-    if len(parts) != 2:
+    """Convert a Flatpak size such as ``1.2 GB`` or ``1,2 Go`` to bytes.
+    Convertit une taille Flatpak comme ``1.2 GB`` ou ``1,2 Go`` en octets.
+    """
+    match = re.fullmatch(r"(\d+(?:[.,]\d+)?)\s*([A-Za-z]+)", value.strip())
+    if match is None:
         return None
-    try:
-        number = float(parts[0].replace(",", "."))
-    except ValueError:
+    number, unit = match.groups()
+    multiplier = UNITS.get(unit.lower())
+    if multiplier is None:
         return None
-    multiplier = {"B": 1, "kB": 1000, "MB": 1000**2, "GB": 1000**3}
-    return int(number * multiplier[parts[1]]) if parts[1] in multiplier else None
+    return round(float(number.replace(",", ".")) * multiplier)

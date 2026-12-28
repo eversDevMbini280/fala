@@ -6,6 +6,7 @@ import pytest
 
 from fala.scanners.docker import DockerScanner, _parse_size
 from fala.scanners.flatpak import FlatpakScanner
+from fala.scanners.flatpak import _parse_size as parse_flatpak_size
 from fala.scanners.snap import SnapScanner
 
 
@@ -66,3 +67,29 @@ def test_docker_size_is_read_with_or_without_space(
     Docker affiche les tailles sans espace, comme 1.5GB.
     """
     assert _parse_size(raw) == expected
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("1.2\u00a0GB", 1_200_000_000),
+        ("12.3\u00a0kB", 12_300),
+        ("1.2\u00a0TB", 1_200_000_000_000),
+        ("512 bytes", 512),
+        ("1 byte", 1),
+        ("1,2\u00a0Go", 1_200_000_000),
+        ("350,5\u00a0Mo", 350_500_000),
+        ("12,3\u00a0ko", 12_300),
+        ("1,2\u00a0To", 1_200_000_000_000),
+        ("512\u00a0octets", 512),
+        ("inconnu", None),
+        ("", None),
+    ],
+)
+def test_flatpak_size_is_read_in_english_and_french(
+    raw: str, expected: int | None
+) -> None:
+    """Flatpak translates its units, so a French system prints 1,2 Go.
+    Flatpak traduit ses unités : un système en français affiche 1,2 Go.
+    """
+    assert parse_flatpak_size(raw) == expected
