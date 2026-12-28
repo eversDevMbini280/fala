@@ -91,15 +91,23 @@ uv run fala --lang en scan
 FALA_LANG=en uv run fala top
 ```
 
-## Catégories et risque en v1
+## Fiches et risque
 
-La catégorisation est volontairement prudente. Le scanner apt classe ses
-paquets comme `application`. Les catégories `systeme` et `perso` sont prévues
-pour les futurs scanners de fichiers.
+Chaque élément reconnu a une fiche : ce que c'est, ce qui arrive si tu l'enlèves, et ce
+qu'il faut vérifier. `fala search <nom>` l'affiche dans le terminal. Sur la page, clique
+sur le risque d'un élément.
 
-Le risque reste `inconnu` en v1 : Fala ne prétend pas savoir automatiquement
-qu'un élément peut être supprimé. Les catégories enrichies et les explications
-arriveront dans une version ultérieure.
+| Risque | Ce que cela veut dire |
+|---|---|
+| se recrée | revient tout seul ou avec une commande |
+| à vérifier | peut encore servir |
+| à garder | à ne pas supprimer à la main |
+| à évaluer | Fala ne connaît pas cet élément et ne devine pas |
+
+Fala affiche des commandes propres, mais ne les lance jamais.
+
+La ligne « Non identifié » est la place utilisée que Fala ne reconnaît pas ou ne peut pas
+lire sans `sudo`.
 
 ## Limites actuelles
 

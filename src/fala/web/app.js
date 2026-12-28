@@ -24,7 +24,15 @@ const TEXTS = {
     done: "Terminé : {count} éléments",
     failed: "Erreur : {message}",
     empty: "Lance un scan pour commencer.",
-    risk: "à évaluer",
+    risks: { vert: "se recrée", orange: "à vérifier", rouge: "à garder", inconnu: "à évaluer" },
+    itemHeaders: ["Nom", "Source", "Catégorie", "Version", "Taille", "Risque"],
+    cpuHeaders: ["Processus", "PID", "CPU"],
+    unidentified: "Non identifié",
+    without: "Si tu l'enlèves : ",
+    check: "À vérifier : ",
+    commands: "Commandes propres (Fala ne les lance pas) :",
+    explain: "Expliquer {name}",
+    close: "Fermer",
     badToken: "Jeton invalide. Relance fala serve et rouvre l'URL complète.",
     httpError: "Erreur {status}",
   },
@@ -50,7 +58,15 @@ const TEXTS = {
     done: "Done: {count} items",
     failed: "Error: {message}",
     empty: "Run a scan to get started.",
-    risk: "to review",
+    risks: { vert: "can come back", orange: "check first", rouge: "keep", inconnu: "to review" },
+    itemHeaders: ["Name", "Source", "Category", "Version", "Size", "Risk"],
+    cpuHeaders: ["Process", "PID", "CPU"],
+    unidentified: "Unidentified",
+    without: "Without it: ",
+    check: "Check: ",
+    commands: "Clean commands (Fala does not run them):",
+    explain: "Explain {name}",
+    close: "Close",
     badToken: "Invalid token. Run fala serve again and open the full URL.",
     httpError: "Error {status}",
   },
@@ -79,6 +95,7 @@ const navigationButtons = [...document.querySelectorAll(".nav-button")];
 const findButton = document.getElementById("find");
 const large = document.getElementById("large");
 const category = document.getElementById("category");
+const cardDialog = document.getElementById("card");
 
 /** Fill one message with values, like `Done: {count} items`.
  *  Remplit un message avec des valeurs, comme `Terminé : {count} éléments`. */
@@ -106,6 +123,7 @@ function translatePage() {
     if (key === "duplicates") button.firstChild.textContent = `${text.duplicates} `;
   });
   findButton.textContent = text.find;
+  document.getElementById("card-close").textContent = text.close;
   search.placeholder = text.search;
   search.setAttribute("aria-label", text.searchLabel);
 }
@@ -176,6 +194,8 @@ const SOURCE_STYLES = {
   docker: { label: "Docker", color: "slate", view: "all" },
   home: { label: "Dossier personnel", color: "blue", view: "personal" },
   trash: { label: "Corbeille", color: "dark", view: "trash" },
+  system: { label: "/opt, /usr/local, /var", color: "cyan", view: "all" },
+  unidentified: { label: text.unidentified, color: "gray", view: "all" },
 };
 
 /** Render the stacked source bar and its legend.
@@ -241,40 +261,52 @@ function setNavCount(view, count) {
   if (button) button.querySelector("b").textContent = count;
 }
 
-/** Build one card for an item, using text only.
- *  Construit une carte pour un élément, en texte seulement. */
-function renderItem(item) {
-  const row = document.createElement("li");
-  row.className = "card";
-
-  const name = document.createElement("span");
-  name.className = "card__name";
-  name.textContent = item.name;
-
-  const source = document.createElement("span");
-  source.className = "badge";
-  source.textContent = item.source;
-
-  const risk = document.createElement("span");
-  risk.className = "risk";
-  risk.textContent = text.risk;
-
-  const recommendation = document.createElement("span");
-  recommendation.className = "card__recommendation";
-  recommendation.textContent = item.recommendation || "";
-
-  const size = document.createElement("span");
-  size.className = "card__size";
-  size.textContent = formatSize(item.size);
-
-  row.append(name, source, risk, size, recommendation);
-  return row;
+/** Show a risk with a colored dot and a word, never color alone.
+ *  Montre un risque avec une pastille et un mot, jamais la couleur seule. */
+function markRisk(element, risk) {
+  element.className = `risk risk--${risk}`;
+  element.textContent = text.risks[risk];
 }
 
-/** Replace the list with the given items, or an empty state.
- *  Remplace la liste par les éléments reçus, ou par un état vide. */
-function renderItems(items) {
-  renderTable(items.map((item) => [item.name, item.source, item.category, item.version || "—", formatSize(item.size), item.recommendation || "—"]), ["Nom", "Source", "Catégorie", "Version", "Taille", "Recommandation"]);
+/** Open the card that explains one item.
+ *  Ouvre la fiche qui explique un élément. */
+function openCard(name, card) {
+  document.getElementById("card-name").textContent = name;
+  document.getElementById("card-title").textContent = card.title;
+  markRisk(document.getElementById("card-risk"), card.risk);
+  document.getElementById("card-what").textContent = card.what;
+  document.getElementById("card-without").textContent = text.without + card.without;
+  document.getElementById("card-check").textContent = text.check + card.check;
+  document.getElementById("card-commands-title").textContent = card.commands.length ? text.commands : "";
+  document.getElementById("card-commands").textContent = card.commands.join("\n");
+  cardDialog.showModal();
+}
+
+/** Build the risk cell: a button when a card explains the item.
+ *  Construit la case du risque : un bouton quand une fiche explique l'élément. */
+function riskCell(item, cards) {
+  const card = cards[item.card];
+  const cell = document.createElement(card ? "button" : "span");
+  markRisk(cell, card ? card.risk : "inconnu");
+  if (card) {
+    cell.type = "button";
+    cell.title = fill(text.explain, { name: item.name });
+    cell.addEventListener("click", () => openCard(item.name, card));
+  }
+  return cell;
+}
+
+let cardsRequest = null;
+
+/** Replace the table with the given items, each with its risk.
+ *  Remplace le tableau par les éléments reçus, chacun avec son risque. */
+async function renderItems(items) {
+  cardsRequest ??= api("/cards");
+  const cards = await cardsRequest;
+  renderTable(items.map((item) => {
+    const known = item.source !== "unidentified";
+    return [known ? item.name : text.unidentified, known ? item.source : "—", known ? item.category : "—", item.version || "—", formatSize(item.size), riskCell(item, cards)];
+  }), text.itemHeaders);
 }
 
 /** Render one colored report table.
@@ -291,7 +323,8 @@ function renderTable(rows, headers) {
     const row = document.createElement("tr");
     values.forEach((value) => {
       const cell = document.createElement("td");
-      cell.textContent = value == null ? "—" : String(value);
+      if (value instanceof Node) cell.appendChild(value);
+      else cell.textContent = value == null ? "—" : String(value);
       row.appendChild(cell);
     });
     tableBody.appendChild(row);
@@ -328,7 +361,7 @@ async function refresh() {
     if (large.value) params.set("large", large.value);
     if (category.value) params.set("category", category.value);
     const items = await api(`/items?${params}`);
-    renderItems(items);
+    await renderItems(items);
   } catch (error) {
     showState(error.message, "error");
   }
@@ -341,14 +374,8 @@ async function showCpu(path, message) {
     showState(message);
     const report = await api(path);
     const temperature = report.temperature == null ? "—" : `${Math.round(report.temperature)} °C`;
-    const items = report.processes.map((process) => ({
-      name: `${process.name} (PID ${process.pid})`,
-      source: `${Math.round(process.cpu)} % CPU`,
-      risk: text.risk,
-      size: 0,
-    }));
     showState(`${message} · ${temperature}`);
-    renderItems(items);
+    renderTable(report.processes.map((process) => [process.name, process.pid, `${Math.round(process.cpu)} %`]), text.cpuHeaders);
   } catch (error) {
     showState(error.message, "error");
   }
@@ -374,7 +401,7 @@ async function showReport() {
   try {
     const report = await api("/report");
     setTable("summary", "Résumé par source", "Ce que chaque famille occupe sur le disque.");
-    renderTable(report.sources.map((source) => [source.source, source.count, formatSize(source.size), `${((source.size / report.total_size) * 100).toFixed(1)} %`]), ["Source", "Éléments", "Taille totale", "Part"]);
+    renderTable(report.sources.map((source) => [source.source === "unidentified" ? text.unidentified : source.source, source.count, formatSize(source.size), `${((source.size / report.total_size) * 100).toFixed(1)} %`]), ["Source", "Éléments", "Taille totale", "Part"]);
     showState(`${text.report} · ${report.total_items}`);
   } catch (error) {
     showState(error.message, "error");
@@ -455,7 +482,7 @@ async function showSection(view) {
   const items = await api(`/items?${params}`);
   const button = navigationButtons.find((entry) => entry.dataset.view === view);
   setTable(view, button.textContent.replace("—", ""), "Éléments trouvés dans le dernier scan.");
-  renderItems(items);
+  await renderItems(items);
   showState(`${view} · ${items.length}`);
 }
 
@@ -475,7 +502,7 @@ async function waitForScan(jobId) {
   const job = await waitForJob(`/scans/${jobId}`);
   if (job.status === "done") {
     showState(fill(text.done, { count: job.found }), "done");
-    await refresh();
+    await Promise.all([refresh(), loadSystemFacts()]);
   } else {
     showState(fill(text.failed, { message: job.message }), "error");
   }

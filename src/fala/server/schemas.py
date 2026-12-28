@@ -34,8 +34,20 @@ class ItemOut(BaseModel):
     origin: str | None
     installed_at: datetime | None
     details: str | None
-    confidence: str | None
-    recommendation: str | None
+    card: str | None
+
+
+class CardOut(BaseModel):
+    """One card, in the language of the page.
+    Une fiche, dans la langue de la page.
+    """
+
+    risk: str
+    title: str
+    what: str
+    without: str
+    check: str
+    commands: list[str]
 
 
 class ScanStartedOut(BaseModel):

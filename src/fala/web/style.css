@@ -153,6 +153,8 @@ body {
 .source-segment--violet, .legend-entry--violet .legend-marker { background: #8b5cf6; }
 .source-segment--slate, .legend-entry--slate .legend-marker { background: #64748b; }
 .source-segment--dark, .legend-entry--dark .legend-marker { background: #334155; }
+.source-segment--cyan, .legend-entry--cyan .legend-marker { background: #00bbf9; }
+.source-segment--gray, .legend-entry--gray .legend-marker { background: #8d8db3; }
 
 .source-legend {
   display: flex;
@@ -372,50 +374,6 @@ body {
   gap: 8px;
 }
 
-.card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  transition: border-color 150ms ease;
-}
-
-.card:hover {
-  border-color: var(--cyan);
-}
-
-.card__name {
-  font-family: var(--mono);
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-
-.card__size {
-  font-family: var(--mono);
-  font-size: 14px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.card__recommendation {
-  grid-column: 1 / -1;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.badge {
-  padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-small);
-  font-size: 12px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
 .risk {
   padding: 4px 8px;
   border: 1px solid var(--border);
@@ -423,6 +381,52 @@ body {
   font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
+}
+
+.risk::before { content: "● "; }
+.risk--vert { color: #34d399; }
+.risk--orange { color: #fbbf24; }
+.risk--rouge { color: #f87171; }
+
+button.risk {
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button.risk:hover,
+button.risk:focus-visible {
+  border-color: var(--cyan);
+  outline: none;
+}
+
+.item-card {
+  width: min(560px, calc(100vw - 32px));
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--cyan);
+  border-radius: var(--radius);
+  box-shadow: var(--glow);
+  color: var(--text);
+}
+
+.item-card::backdrop { background: rgba(10, 10, 20, 0.75); }
+.item-card h2 { margin: 0; }
+.item-card p { margin: 12px 0 0; }
+
+.item-card__name {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.item-card pre {
+  margin: 8px 0 16px;
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--turquoise);
+  white-space: pre-wrap;
 }
 
 .empty {

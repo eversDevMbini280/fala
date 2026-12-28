@@ -12,11 +12,13 @@ from typing import TYPE_CHECKING
 
 import typer
 from rich.console import Console
-from rich.table import Table
+from rich.table import Column, Table
 from rich.text import Text
 
 from fala.cli.banner import MUTED, print_banner
+from fala.core.cards import CARDS, GREEN, ORANGE, RED, UNKNOWN, card_key, risk_of
 from fala.i18n import resolve_lang, t
+from fala.scanners.base import UNIDENTIFIED
 
 if TYPE_CHECKING:
     from fala.core.models import Item
@@ -25,6 +27,8 @@ app = typer.Typer(help="Fala : comprends ton disque avant de le nettoyer.")
 console = Console()
 
 _chosen = {"lang": "en"}
+
+RISK_COLORS = {GREEN: "#34d399", ORANGE: "#fbbf24", RED: "#f87171", UNKNOWN: MUTED}
 
 MENU = (
     ("1", "scan", "cli.menu.scan"),
@@ -63,24 +67,63 @@ def app_version() -> str:
 
 
 def show_items(items: list[Item]) -> None:
-    """Print items as a table, sizes in the last column.
-    Affiche les éléments en tableau, tailles en dernière colonne.
+    """Print items as a table, with their size and risk.
+    Affiche les éléments en tableau, avec leur taille et leur risque.
     """
     lang = get_lang()
     table = Table(
-        t("cli.scan.name", lang),
+        Column(t("cli.scan.name", lang), min_width=22, overflow="fold"),
         t("cli.scan.source", lang),
-        t("cli.scan.category", lang),
+        Column(t("cli.scan.category", lang), overflow="fold"),
         t("cli.scan.size", lang),
+        Column(t("cli.scan.risk", lang), no_wrap=True),
     )
     for item in items:
+        # Text, not str: a file name may contain rich markup such as [red].
+        # Text et non str : un nom de fichier peut contenir une balise comme [red].
         table.add_row(
-            item.name,
-            item.source,
-            item.category,
+            Text(source_name(item.name, lang)),
+            "—" if item.source == UNIDENTIFIED else item.source,
+            "—" if item.source == UNIDENTIFIED else item.category,
             f"{(item.size or 0) // 1024:,}",
+            risk_badge(risk_of(card_key(item)), lang),
         )
     console.print(table)
+
+
+def source_name(name: str, lang: str) -> str:
+    """Translate the item that stands for the unexplained space.
+    Traduit l'élément qui représente la place non expliquée.
+    """
+    return t("cli.unidentified", lang) if name == UNIDENTIFIED else name
+
+
+def risk_badge(risk: str, lang: str) -> Text:
+    """Show a risk with a colored dot and a word, never color alone.
+    Montre un risque avec une pastille et un mot, jamais la couleur seule.
+    """
+    return Text(f"● {t(f'risk.{risk}', lang)}", style=RISK_COLORS[risk])
+
+
+def show_cards(items: list[Item], limit: int = 3) -> None:
+    """Print the cards of these items, each card once.
+    Affiche les fiches de ces éléments, chaque fiche une seule fois.
+    """
+    lang = get_lang()
+    keys = dict.fromkeys(key for item in items if (key := card_key(item)))
+    for key in list(keys)[:limit]:
+        card = CARDS[key]
+        text = card.text(lang)
+        console.print()
+        console.print(Text(f"{text.title}  ", style="bold"), end="")
+        console.print(risk_badge(card.risk, lang))
+        console.print(f"  {text.what}")
+        console.print(f"  [bold]{t('cli.card.without', lang)}[/bold]{text.without}")
+        console.print(f"  [bold]{t('cli.card.check', lang)}[/bold]{text.check}")
+        if card.commands:
+            console.print(f"  [bold]{t('cli.card.commands', lang)}[/bold]")
+        for command in card.commands:
+            console.print(Text(f"    {command}", style="cyan"))
 
 
 def run_scan() -> None:
@@ -97,6 +140,7 @@ def run_scan() -> None:
     items.sort(key=lambda item: item.size or 0, reverse=True)
     show_items(items[:15])
     console.print(t("cli.scan.done", get_lang(), count=len(items)))
+    console.print(t("cli.scan.hint", get_lang()))
 
 
 def run_search(text: str, limit: int = 20) -> None:
@@ -114,6 +158,7 @@ def run_search(text: str, limit: int = 20) -> None:
         rows = db.scalars(query.order_by(Item.size.desc()).limit(limit)).all()
     show_items(rows)
     console.print(t("cli.results", get_lang(), count=len(rows)))
+    show_cards(rows)
     if not rows:
         console.print(t("cli.search.empty", get_lang()))
 
@@ -215,7 +260,8 @@ def run_report() -> None:
     console.print(f"{report.total_items} éléments · {report.total_size:,} octets")
     table = Table("Source", "Éléments", "Octets")
     for source in report.sources:
-        table.add_row(source.source, str(source.count), f"{source.size:,}")
+        name = source_name(source.source, get_lang())
+        table.add_row(name, str(source.count), f"{source.size:,}")
     console.print(table)
 
 

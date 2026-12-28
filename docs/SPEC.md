@@ -48,6 +48,8 @@ interfaces séparées.
 - Une dizaine de fiches « c'est quoi ça ? » écrites à la main : `node_modules`, venv,
   Docker, caches, etc. Chaque fiche donne le niveau de risque de l'élément, affiché en
   badge dans le terminal et sur la page.
+- Sans fiche précise, un élément reçoit la fiche de sa famille, par exemple « logiciel
+  installé à la main ». Fala affiche des commandes propres, mais ne les lance jamais.
 - Doublons : fichiers au contenu identique, avec la commande à part `fala duplicates`.
 - Rapport du dernier scan, avec export HTML et CSV.
 - Interface web locale : lancer un scan, suivre son avancement, chercher, filtrer.
@@ -158,7 +160,7 @@ La check-list finale du guide, en entier, et les objectifs de la v0.1 :
 - [ ] Le paquet est publié sur PyPI.
 - [ ] `uvx le-fala` fonctionne sur un PC vierge.
 - [ ] `fala scan` respecte la limite de vitesse.
-- [ ] Une dizaine de fiches sont écrites, avec leur niveau de risque.
+- [x] Une dizaine de fiches sont écrites, avec leur niveau de risque.
 - [x] `fala duplicates` ne signale que des fichiers au contenu identique.
 - [ ] Tous les textes affichés existent en français et en anglais.
 
@@ -183,6 +185,6 @@ La check-list finale du guide, en entier, et les objectifs de la v0.1 :
 2. [x] Corriger les tailles Docker et Flatpak.
 3. [x] Accélérer le scan : dossier personnel et outils de développement.
 4. [x] Trouver les vrais doublons.
-5. [ ] Écrire les premières fiches et afficher le risque.
+5. [x] Écrire les premières fiches et afficher le risque.
 6. [ ] Traduire les textes restés seulement en français.
 7. [ ] Changer le slogan, finir le README avec son image de démo, puis publier sur PyPI.

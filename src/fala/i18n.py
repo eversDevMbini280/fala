@@ -50,6 +50,22 @@ MESSAGES: dict[str, dict[str, str]] = {
     "cli.scan.source": {"fr": "Source", "en": "Source"},
     "cli.scan.category": {"fr": "Catégorie", "en": "Category"},
     "cli.scan.size": {"fr": "Taille (Ko)", "en": "Size (KB)"},
+    "cli.scan.risk": {"fr": "Risque", "en": "Risk"},
+    "cli.scan.hint": {
+        "fr": "Pour comprendre un élément : [cyan]fala search[/cyan] et son nom.",
+        "en": "To understand an item: [cyan]fala search[/cyan] and its name.",
+    },
+    "cli.unidentified": {"fr": "Non identifié", "en": "Unidentified"},
+    "risk.vert": {"fr": "se recrée", "en": "can come back"},
+    "risk.orange": {"fr": "à vérifier", "en": "check first"},
+    "risk.rouge": {"fr": "à garder", "en": "keep"},
+    "risk.inconnu": {"fr": "à évaluer", "en": "to review"},
+    "cli.card.without": {"fr": "Si tu l'enlèves : ", "en": "Without it: "},
+    "cli.card.check": {"fr": "À vérifier : ", "en": "Check: "},
+    "cli.card.commands": {
+        "fr": "Commandes propres (Fala ne les lance pas) :",
+        "en": "Clean commands (Fala does not run them):",
+    },
     "cli.scan.done": {
         "fr": "{count} éléments trouvés.",
         "en": "{count} items found.",

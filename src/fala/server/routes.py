@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from fala.core.cards import CARDS
 from fala.core.database import get_db
 from fala.core.models import Item, TimelineEvent
 from fala.core.report import build_report
@@ -18,6 +19,7 @@ from fala.i18n import resolve_lang, t
 
 from . import jobs
 from .schemas import (
+    CardOut,
     CpuOut,
     DuplicatesStateOut,
     ItemOut,
@@ -79,6 +81,18 @@ def list_items(
     if large:
         query = query.where(Item.size >= large * 1024 * 1024)
     return db.scalars(query.order_by(Item.size.desc()).limit(500)).all()
+
+
+@router.get("/cards", response_model=dict[str, CardOut])
+def cards(request: Request) -> dict[str, CardOut]:
+    """Give every card in the language of the page, by key.
+    Donne toutes les fiches dans la langue de la page, par clé.
+    """
+    lang = resolve_lang(request.headers.get("x-fala-lang"))
+    return {
+        key: CardOut(risk=card.risk, commands=card.commands, **vars(card.text(lang)))
+        for key, card in CARDS.items()
+    }
 
 
 @router.get("/timeline", response_model=list[TimelineEventOut])

@@ -20,6 +20,7 @@ src/fala/
 ├── core/           logique métier, sans FastAPI ni Typer
 │   ├── scan_service.py
 │   ├── cooling.py
+│   ├── cards.py    les fiches : explication, risque, commandes (fr et en)
 │   ├── database.py connexion et sessions (partagées par la CLI et le serveur)
 │   └── models.py   les tables (SQLAlchemy)
 ├── scanners/       une source par fichier

@@ -7,6 +7,10 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+# Source of the item that stands for the space no scanner explained.
+# Source de l'élément qui représente la place qu'aucun scanner n'explique.
+UNIDENTIFIED = "unidentified"
+
 
 def readable(text: str) -> str:
     """Replace what UTF-8 cannot write, so any name can be shown and stored.

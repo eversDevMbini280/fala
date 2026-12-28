@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from fala.scanners.apt import AptEvent, AptScanner
-from fala.scanners.base import ScannedItem
+from fala.scanners.base import UNIDENTIFIED, ScannedItem
 from fala.scanners.developer import DeveloperScanner
 from fala.scanners.docker import DockerScanner
 from fala.scanners.flatpak import FlatpakScanner
@@ -17,8 +17,6 @@ from fala.scanners.trash import TrashScanner
 
 from .report import size_by_source
 from .system_info import used_space
-
-UNIDENTIFIED = "unidentified"
 
 
 def run_scan() -> list[ScannedItem]:
