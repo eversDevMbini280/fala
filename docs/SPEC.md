@@ -178,7 +178,7 @@ La check-list finale du guide, en entier, et les objectifs de la v0.1 :
 
 1. [x] Corriger le test qui échoue sur GitHub.
 2. [x] Corriger les tailles Docker et Flatpak.
-3. [ ] Accélérer le scan : dossier personnel et outils de développement.
+3. [x] Accélérer le scan : dossier personnel et outils de développement.
 4. [ ] Trouver les vrais doublons.
 5. [ ] Écrire les premières fiches et afficher le risque.
 6. [ ] Traduire les textes restés seulement en français.

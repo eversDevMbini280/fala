@@ -2,6 +2,7 @@
 Vérifie les scanners du dossier personnel et de la corbeille.
 """
 
+import os
 from pathlib import Path
 
 from fala.scanners.home import HomeScanner
@@ -38,3 +39,34 @@ def test_trash_scanner_reads_metadata(tmp_path: Path, monkeypatch) -> None:
     assert len(items) == 1
     assert items[0].name == "old.txt"
     assert items[0].source == "trash"
+
+
+def test_home_scanner_reads_each_folder_once(tmp_path: Path, monkeypatch) -> None:
+    """Nested node_modules get their full size without a second reading.
+    Des node_modules imbriqués ont leur taille complète sans seconde lecture.
+    """
+    outer = tmp_path / "project" / "node_modules"
+    inner = outer / "lib" / "node_modules"
+    inner.mkdir(parents=True)
+    (tmp_path / "project" / "main.js").write_bytes(b"x" * 1)
+    (outer / "a.js").write_bytes(b"x" * 10)
+    (inner / "b.js").write_bytes(b"x" * 100)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    read: list[str] = []
+    scandir = os.scandir
+
+    def counting_scandir(path):
+        read.append(os.fspath(path))
+        return scandir(path)
+
+    monkeypatch.setattr(os, "scandir", counting_scandir)
+
+    items = HomeScanner().scan()
+
+    sizes = {item.path: item.size for item in items if item.category != "large-file"}
+    assert sizes == {
+        str(tmp_path / "project"): 111,
+        str(outer): 110,
+        str(inner): 100,
+    }
+    assert len(read) == len(set(read)) == 5

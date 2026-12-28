@@ -1,11 +1,13 @@
 """Inspect developer packages and manually installed toolchains."""
 
 import json
+import os
 import re
+import stat
 from importlib.metadata import Distribution
 from pathlib import Path
 
-from .base import ScannedItem, Scanner
+from .base import ScannedItem, Scanner, directory_size
 
 
 class DeveloperScanner(Scanner):
@@ -78,7 +80,7 @@ class DeveloperScanner(Scanner):
                         ScannedItem(
                             name=package.name,
                             path=str(package),
-                            size=_directory_size(package),
+                            size=directory_size(package),
                             date=None,
                             source="npm",
                             category="developer-package",
@@ -110,7 +112,7 @@ class DeveloperScanner(Scanner):
                 ScannedItem(
                     name=name,
                     path=str(path),
-                    size=_directory_size(path),
+                    size=directory_size(path),
                     date=None,
                     source="developer",
                     category="toolchain",
@@ -132,39 +134,24 @@ def _pip_package_size(info: Path) -> int:
     except (OSError, ValueError):
         recorded = None
     if not recorded:
-        return _directory_size(info)
+        return directory_size(info)
 
     # The list is only text: a wrong line must not lead outside the folder.
     # La liste n'est que du texte : une ligne fausse ne doit pas faire sortir.
     root = info.parent.resolve()
+    paths = {os.path.join(root, file) for file in recorded}
+    folders = {os.path.dirname(path) for path in paths}
+    allowed = {
+        folder for folder in folders if Path(folder).resolve().is_relative_to(root)
+    }
     total = 0
-    for path in {Path(file.locate()).resolve() for file in recorded}:
+    for path in paths:
+        if os.path.dirname(path) not in allowed:
+            continue
         try:
-            if path.is_relative_to(root) and path.is_file():
-                total += path.stat().st_size
+            status = os.lstat(path)
         except OSError:
             continue
-    return total
-
-
-def _directory_size(path: Path) -> int:
-    """Sum regular files without following symbolic links."""
-    total = 0
-    stack = [path]
-    while stack:
-        current = stack.pop()
-        try:
-            entries = list(current.iterdir())
-        except OSError:
-            continue
-        for entry in entries:
-            try:
-                if entry.is_symlink():
-                    continue
-                if entry.is_dir():
-                    stack.append(entry)
-                elif entry.is_file():
-                    total += entry.stat().st_size
-            except OSError:
-                continue
+        if stat.S_ISREG(status.st_mode):
+            total += status.st_size
     return total

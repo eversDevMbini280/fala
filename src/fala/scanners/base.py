@@ -2,8 +2,10 @@
 Modèle commun à toutes les sources de scan.
 """
 
+import os
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 
 
 @dataclass
@@ -42,3 +44,25 @@ class Scanner:
         Renvoie tout ce que cette source a trouvé.
         """
         raise NotImplementedError
+
+
+def directory_size(path: Path) -> int:
+    """Sum the regular files below a folder, without following links.
+    Additionne les fichiers d'un dossier, sans suivre les liens.
+    """
+    total = 0
+    stack = [str(path)]
+    while stack:
+        try:
+            entries = list(os.scandir(stack.pop()))
+        except OSError:
+            continue
+        for entry in entries:
+            try:
+                if entry.is_dir(follow_symlinks=False):
+                    stack.append(entry.path)
+                elif entry.is_file(follow_symlinks=False):
+                    total += entry.stat(follow_symlinks=False).st_size
+            except OSError:
+                continue
+    return total

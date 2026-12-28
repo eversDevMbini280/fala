@@ -84,3 +84,22 @@ def test_pip_size_without_file_list_uses_the_metadata(
     items = DeveloperScanner()._pip_items()
 
     assert [item.size for item in items if item.path == str(info)] == [30]
+
+
+def test_pip_size_ignores_links_leading_outside(tmp_path: Path, monkeypatch) -> None:
+    """A link inside the package must not count files stored elsewhere.
+    Un lien dans le paquet ne doit pas compter des fichiers rangés ailleurs.
+    """
+    root = tmp_path / ".local/lib/python3.12/site-packages"
+    info = root / "gamma-1.0.dist-info"
+    info.mkdir(parents=True)
+    (tmp_path / "private").mkdir()
+    (tmp_path / "private" / "secret.txt").write_bytes(b"x" * 5000)
+    (root / "gamma").symlink_to(tmp_path / "private", target_is_directory=True)
+    (root / "gamma.py").write_bytes(b"x" * 7)
+    (info / "RECORD").write_bytes(b"gamma/secret.txt,,\ngamma.py,,\n")
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+
+    items = DeveloperScanner()._pip_items()
+
+    assert [item.size for item in items if item.path == str(info)] == [7]

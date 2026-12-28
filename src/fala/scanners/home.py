@@ -1,127 +1,114 @@
-"""Inspect the user's home directory in read-only mode."""
+"""Inspect the user's home directory in read-only mode.
+Inspecte le dossier personnel de l'utilisateur, en lecture seule.
+"""
 
 import heapq
 import os
+from collections import Counter
 from pathlib import Path
 
 from .base import ScannedItem, Scanner
 
+RECONSTRUCTIBLE = {"node_modules", ".venv", "venv"}
+MAX_LARGE_FILES = 100
+
 
 class HomeScanner(Scanner):
-    """Collect large home entries and reconstructible directories."""
+    """Collect large home entries and reconstructible directories.
+    Relève les gros éléments personnels et les dossiers reconstructibles.
+    """
 
     name = "home"
 
     def available(self) -> bool:
-        """Return whether the current home directory can be read."""
+        """Return whether the current home directory can be read.
+        Dit si le dossier personnel peut être lu.
+        """
         return Path.home().is_dir()
 
     def scan(self) -> list[ScannedItem]:
-        """Return top-level directories, large files and build directories."""
-        home = Path.home()
-        top: dict[str, tuple[int, int]] = {}
-        large: list[tuple[int, Path]] = []
-        special: list[tuple[Path, str]] = []
-        stack = [home]
+        """Return top-level directories, large files and build directories.
+        Renvoie les dossiers principaux, les gros fichiers et les reconstructibles.
+
+        The home is read only once: each file is added to every folder that needs it.
+        Le dossier n'est lu qu'une fois : chaque fichier compte pour ses dossiers.
+        """
+        home = str(Path.home())
+        sizes: Counter[str] = Counter()
+        file_counts: Counter[str] = Counter()
+        top: list[str] = []
+        special: list[str] = []
+        large: list[tuple[int, str]] = []
+        # Each folder travels with the listed folders that contain it.
+        # Chaque dossier voyage avec les dossiers listés qui le contiennent.
+        stack: list[tuple[str, tuple[str, ...]]] = [(home, ())]
         while stack:
-            directory = stack.pop()
+            directory, containers = stack.pop()
             try:
                 entries = list(os.scandir(directory))
             except OSError:
                 continue
-            directory_size = 0
-            directory_files = 0
+            size = 0
+            files = 0
             for entry in entries:
                 try:
-                    if entry.is_symlink():
-                        continue
-                    path = Path(entry.path)
                     if entry.is_dir(follow_symlinks=False):
-                        if entry.name in {"node_modules", ".venv", "venv"}:
-                            special.append((path, entry.name))
-                        stack.append(path)
-                        continue
-                    if not entry.is_file(follow_symlinks=False):
-                        continue
-                    size = entry.stat(follow_symlinks=False).st_size
-                    directory_size += size
-                    directory_files += 1
-                    if len(large) < 100:
-                        heapq.heappush(large, (size, path))
-                    elif size > large[0][0]:
-                        heapq.heapreplace(large, (size, path))
+                        inside = containers
+                        if directory == home:
+                            top.append(entry.path)
+                            inside = (entry.path,)
+                        if entry.name in RECONSTRUCTIBLE:
+                            special.append(entry.path)
+                            inside = (*inside, entry.path)
+                        stack.append((entry.path, inside))
+                    elif entry.is_file(follow_symlinks=False):
+                        file_size = entry.stat(follow_symlinks=False).st_size
+                        size += file_size
+                        files += 1
+                        _keep_largest(large, file_size, entry.path)
                 except OSError:
                     continue
-            if directory == home:
-                continue
-            relative = directory.relative_to(home)
-            root = relative.parts[0]
-            previous_size, previous_files = top.get(root, (0, 0))
-            top[root] = (
-                previous_size + directory_size,
-                previous_files + directory_files,
-            )
-        items = [
-            ScannedItem(
-                name=f"~/{name}",
-                path=str(home / name),
-                size=size,
-                date=None,
-                source="home",
-                category="personal",
-                origin=f"{files} fichiers",
-            )
-            for name, (size, files) in top.items()
-            if size
-        ]
-        items.extend(self._special_item(path, kind) for path, kind in special)
-        items.extend(
-            ScannedItem(
-                name=path.name,
-                path=str(path),
-                size=size,
-                date=None,
-                source="home",
-                category="large-file",
-                origin="Gros fichier personnel",
-            )
-            for size, path in sorted(large, reverse=True)
-        )
-        return items
-
-    @staticmethod
-    def _special_item(path: Path, kind: str) -> ScannedItem:
-        """Build an item for a directory that can usually be rebuilt."""
-        size = _directory_size(path)
-        return ScannedItem(
-            name=path.name,
-            path=str(path),
-            size=size,
-            date=None,
-            source="home",
-            category="reconstructible",
-            origin=kind,
+            for container in set(containers):
+                sizes[container] += size
+                file_counts[container] += files
+        return (
+            [
+                _item(path, sizes[path], "personal", f"{file_counts[path]} fichiers")
+                for path in top
+                if sizes[path]
+            ]
+            + [
+                _item(path, sizes[path], "reconstructible", Path(path).name)
+                for path in special
+            ]
+            + [
+                _item(path, size, "large-file", "Gros fichier personnel")
+                for size, path in sorted(large, reverse=True)
+            ]
         )
 
 
-def _directory_size(path: Path) -> int:
-    """Sum regular file sizes below a directory without following links."""
-    total = 0
-    stack = [path]
-    while stack:
-        current = stack.pop()
-        try:
-            entries = list(os.scandir(current))
-        except OSError:
-            continue
-        for entry in entries:
-            try:
-                if entry.is_symlink():
-                    continue
-                if entry.is_dir(follow_symlinks=False):
-                    stack.append(Path(entry.path))
-                elif entry.is_file(follow_symlinks=False):
-                    total += entry.stat(follow_symlinks=False).st_size
-            except OSError:
-                continue
-    return total
+def _keep_largest(large: list[tuple[int, str]], size: int, path: str) -> None:
+    """Keep this file only if it is among the largest seen so far.
+    Garde ce fichier seulement s'il est parmi les plus gros déjà vus.
+    """
+    if len(large) < MAX_LARGE_FILES:
+        heapq.heappush(large, (size, path))
+    elif size > large[0][0]:
+        heapq.heapreplace(large, (size, path))
+
+
+def _item(path: str, size: int, category: str, origin: str) -> ScannedItem:
+    """Build one home item; main folders are shown as ``~/name``.
+    Construit un élément ; les dossiers principaux s'affichent ``~/nom``.
+    """
+    name = Path(path).name
+    return ScannedItem(
+        name=f"~/{name}" if category == "personal" else name,
+        path=path,
+        size=size,
+        date=None,
+        source="home",
+        category=category,
+        origin=origin,
+    )
