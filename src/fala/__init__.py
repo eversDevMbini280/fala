@@ -1,3 +1,3 @@
-"""Fala: understand your disk before you clean it.
-Fala : comprends ton disque avant de le nettoyer.
+"""Fala: understand your PC before you touch it.
+Fala : comprends ton PC avant d'y toucher.
 """
