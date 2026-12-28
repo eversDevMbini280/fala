@@ -7,6 +7,14 @@ from datetime import datetime
 
 from .base import ScannedItem, Scanner
 
+# What "docker system df" lists besides images, and our category for it.
+# Ce que « docker system df » liste hors images, et notre catégorie.
+OTHER_USAGE = {
+    "Containers": "docker-containers",
+    "Local Volumes": "docker-volumes",
+    "Build Cache": "docker-build-cache",
+}
+
 
 class DockerScanner(Scanner):
     """Collect locally available Docker images."""
@@ -18,7 +26,56 @@ class DockerScanner(Scanner):
         return shutil.which("docker") is not None
 
     def scan(self) -> list[ScannedItem]:
-        """Return Docker images and their reported sizes."""
+        """Return images, then containers, volumes and build cache as totals.
+        Renvoie les images, puis les totaux des conteneurs, volumes et caches.
+        """
+        return self._images() + self._other_usage()
+
+    def _other_usage(self) -> list[ScannedItem]:
+        """Read what Docker stores besides its images.
+        Lit ce que Docker garde en plus de ses images.
+        """
+        try:
+            result = subprocess.run(
+                [
+                    "docker",
+                    "system",
+                    "df",
+                    "--format",
+                    "{{.Type}}\t{{.TotalCount}}\t{{.Size}}",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=30,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return []
+        items: list[ScannedItem] = []
+        for line in result.stdout.splitlines():
+            fields = line.split("\t")
+            if len(fields) != 3 or fields[0] not in OTHER_USAGE:
+                continue
+            kind, count, raw_size = fields
+            size = _parse_size(raw_size)
+            if not size:
+                continue
+            items.append(
+                ScannedItem(
+                    name=f"Docker {kind} ({count})",
+                    path=kind,
+                    size=size,
+                    date=None,
+                    source="docker",
+                    category=OTHER_USAGE[kind],
+                )
+            )
+        return items
+
+    def _images(self) -> list[ScannedItem]:
+        """Return Docker images and their reported sizes.
+        Renvoie les images Docker et leur taille annoncée.
+        """
         try:
             result = subprocess.run(
                 [

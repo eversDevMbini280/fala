@@ -41,6 +41,9 @@ interfaces séparées.
 
 - Scan Linux en lecture seule : paquets apt, snap, flatpak, pip et npm, images Docker,
   outils de développement, dossier personnel, caches, gros fichiers et corbeille.
+- Tout le disque est compté : logiciels de `/opt` et `/usr/local`, journaux, caches et
+  données de `/var`, volumes Docker. Ce que Fala ne reconnaît pas, ou ne peut pas lire sans
+  `sudo`, apparaît dans une ligne « Non identifié ». Le total suit donc le disque réel.
 - Enregistrement du dernier scan en SQLite, pour que `search` et `find` répondent vite.
 - Une dizaine de fiches « c'est quoi ça ? » écrites à la main : `node_modules`, venv,
   Docker, caches, etc. Chaque fiche donne le niveau de risque de l'élément, affiché en

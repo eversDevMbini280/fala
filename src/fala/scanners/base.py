@@ -65,11 +65,28 @@ class Scanner:
         raise NotImplementedError
 
 
+def new_bytes(entry: os.DirEntry[str], linked: set[tuple[int, int]]) -> int:
+    """Give a file's size, or 0 when another name of it was already counted.
+    Donne la taille d'un fichier, ou 0 si un autre de ses noms est déjà compté.
+
+    uv and pnpm link the same file into many projects: the disk holds it once.
+    uv et pnpm lient un même fichier dans plusieurs projets : il existe une fois.
+    """
+    info = entry.stat(follow_symlinks=False)
+    if info.st_nlink > 1:
+        identity = (info.st_dev, info.st_ino)
+        if identity in linked:
+            return 0
+        linked.add(identity)
+    return info.st_size
+
+
 def directory_size(path: Path) -> int:
     """Sum the regular files below a folder, without following links.
     Additionne les fichiers d'un dossier, sans suivre les liens.
     """
     total = 0
+    linked: set[tuple[int, int]] = set()
     stack = [str(path)]
     while stack:
         try:
@@ -81,7 +98,7 @@ def directory_size(path: Path) -> int:
                 if entry.is_dir(follow_symlinks=False):
                     stack.append(entry.path)
                 elif entry.is_file(follow_symlinks=False):
-                    total += entry.stat(follow_symlinks=False).st_size
+                    total += new_bytes(entry, linked)
             except OSError:
                 continue
     return total

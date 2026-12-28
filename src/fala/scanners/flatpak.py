@@ -3,8 +3,11 @@
 import re
 import shutil
 import subprocess
+from pathlib import Path
 
 from .base import ScannedItem, Scanner
+
+COLUMNS = "application,name,version,size,arch,branch,installation"
 
 # Flatpak translates its units with the system language.
 # Flatpak traduit ses unités selon la langue du système.
@@ -30,7 +33,7 @@ class FlatpakScanner(Scanner):
         """Return installed Flatpak references."""
         try:
             result = subprocess.run(
-                ["flatpak", "list", "--columns=application,name,version,size"],
+                ["flatpak", "list", f"--columns={COLUMNS}"],
                 capture_output=True,
                 text=True,
                 check=False,
@@ -47,7 +50,7 @@ class FlatpakScanner(Scanner):
             items.append(
                 ScannedItem(
                     name=name or app_id,
-                    path=app_id,
+                    path=_location(app_id, *fields[4:7]) if len(fields) > 6 else app_id,
                     size=_parse_size(raw_size),
                     date=None,
                     source="flatpak",
@@ -57,6 +60,17 @@ class FlatpakScanner(Scanner):
                 )
             )
         return items
+
+
+def _location(app_id: str, arch: str, branch: str, installation: str) -> str:
+    """Give the folder of a Flatpak, so its bytes are not counted twice.
+    Donne le dossier d'un Flatpak, pour ne pas compter ses octets deux fois.
+    """
+    root = Path("/var/lib/flatpak")
+    if installation == "user":
+        root = Path.home() / ".local/share/flatpak"
+    kinds = (root / kind / app_id / arch / branch for kind in ("app", "runtime"))
+    return str(next((path for path in kinds if path.is_dir()), app_id))
 
 
 def _parse_size(value: str) -> int | None:

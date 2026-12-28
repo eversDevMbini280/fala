@@ -7,6 +7,8 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from fala.scanners.base import ScannedItem
+
 from .models import Item, TimelineEvent
 
 
@@ -37,7 +39,7 @@ def _nearest_parent(path: Path, known: dict[Path, Item]) -> Item | None:
     return next((known[parent] for parent in path.parents if parent in known), None)
 
 
-def size_by_source(items: list[Item]) -> dict[str, int]:
+def size_by_source(items: list[Item] | list[ScannedItem]) -> dict[str, int]:
     """Sum the sizes per source, counting each byte only once.
     Additionne les tailles par source, en comptant chaque octet une seule fois.
 
@@ -73,7 +75,9 @@ def size_by_source(items: list[Item]) -> dict[str, int]:
         parent = _nearest_parent(path, places)
         if parent is not None:
             sizes[parent.source] -= size
-    return dict(sizes)
+    # A folder may change between two scanners: never show a negative size.
+    # Un dossier peut changer entre deux scanners : jamais de taille négative.
+    return {source: max(size, 0) for source, size in sizes.items()}
 
 
 def build_report(db: Session, limit: int = 12) -> Report:
@@ -93,7 +97,7 @@ def build_report(db: Session, limit: int = 12) -> Report:
         total_size=sum(sizes.values()),
         sources=sources,
         largest=largest,
-        timeline_count=0 if timeline_count is None else len(
-            db.scalars(select(TimelineEvent.id)).all()
-        ),
+        timeline_count=0
+        if timeline_count is None
+        else len(db.scalars(select(TimelineEvent.id)).all()),
     )

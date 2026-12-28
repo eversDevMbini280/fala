@@ -7,7 +7,7 @@ import os
 from collections import Counter
 from pathlib import Path
 
-from .base import ScannedItem, Scanner
+from .base import ScannedItem, Scanner, new_bytes
 
 RECONSTRUCTIBLE = {"node_modules", ".venv", "venv"}
 MAX_LARGE_FILES = 100
@@ -39,6 +39,7 @@ class HomeScanner(Scanner):
         top: list[str] = []
         special: list[str] = []
         large: list[tuple[int, str]] = []
+        linked: set[tuple[int, int]] = set()
         # Each folder travels with the listed folders that contain it.
         # Chaque dossier voyage avec les dossiers listés qui le contiennent.
         stack: list[tuple[str, tuple[str, ...]]] = [(home, ())]
@@ -62,7 +63,7 @@ class HomeScanner(Scanner):
                             inside = (*inside, entry.path)
                         stack.append((entry.path, inside))
                     elif entry.is_file(follow_symlinks=False):
-                        file_size = entry.stat(follow_symlinks=False).st_size
+                        file_size = new_bytes(entry, linked)
                         size += file_size
                         files += 1
                         _keep_largest(large, file_size, entry.path)

@@ -9,6 +9,33 @@ from pathlib import Path
 
 from .base import ScannedItem, Scanner, directory_size
 
+# Name: (folder inside the home, category).
+# Nom : (dossier dans le dossier personnel, catégorie).
+TOOLS = {
+    "nvm": (".nvm/versions/node", "toolchain"),
+    "rustup": (".rustup/toolchains", "toolchain"),
+    "Flutter": ("flutter", "toolchain"),
+    "Android SDK": ("Android/Sdk", "toolchain"),
+    "Conda": ("miniconda3", "toolchain"),
+    "SDKMAN": (".sdkman/candidates", "toolchain"),
+    "pyenv": (".pyenv/versions", "toolchain"),
+    "rbenv": (".rbenv/versions", "toolchain"),
+    "Bun": (".bun", "toolchain"),
+    "VS Code extensions": (".vscode/extensions", "extensions"),
+    "Cursor extensions": (".cursor/extensions", "extensions"),
+    "Ollama models": (".ollama", "ai-models"),
+    "Hugging Face models": (".cache/huggingface/hub", "ai-models"),
+    "npm cache": (".npm", "download-cache"),
+    "pip cache": (".cache/pip", "download-cache"),
+    "uv cache": (".cache/uv", "download-cache"),
+    "Playwright browsers": (".cache/ms-playwright", "download-cache"),
+    "pnpm store": (".local/share/pnpm/store", "download-cache"),
+    "Cargo registry": (".cargo/registry", "download-cache"),
+    "Go modules": ("go/pkg/mod", "download-cache"),
+    "Gradle caches": (".gradle/caches", "download-cache"),
+    "Maven repository": (".m2/repository", "download-cache"),
+}
+
 
 class DeveloperScanner(Scanner):
     """Collect pip, npm and common developer tool directories."""
@@ -27,6 +54,12 @@ class DeveloperScanner(Scanner):
         """Read package metadata from local Python site-packages."""
         roots = list(Path.home().glob(".local/lib/python*/site-packages"))
         roots += list(Path("/usr/local").glob("lib/python*/site-packages"))
+        # On Debian and Ubuntu, "sudo pip" installs here.
+        # Sous Debian et Ubuntu, « sudo pip » installe ici.
+        roots += list(Path("/usr/local").glob("lib/python*/dist-packages"))
+        # One name may be a link to the other: read the real folder once.
+        # Un nom peut être un lien vers l'autre : on lit le vrai dossier une fois.
+        roots = list({root.resolve(): root for root in reversed(roots)}.values())
         items: list[ScannedItem] = []
         for root in roots:
             try:
@@ -91,21 +124,12 @@ class DeveloperScanner(Scanner):
         return items
 
     def _tool_items(self) -> list[ScannedItem]:
-        """Inspect well-known manually installed toolchain paths."""
-        home = Path.home()
-        paths = {
-            "nvm": home / ".nvm/versions/node",
-            "rustup": home / ".rustup/toolchains",
-            "Flutter": home / "flutter",
-            "Android SDK": home / "Android/Sdk",
-            "Conda": home / "miniconda3",
-            "SDKMAN": home / ".sdkman/candidates",
-            "VS Code extensions": home / ".vscode/extensions",
-            "Cursor extensions": home / ".cursor/extensions",
-            "Ollama models": home / ".ollama",
-        }
+        """Inspect well-known toolchains, models and download caches.
+        Inspecte les outils, modèles et caches de téléchargement connus.
+        """
         items: list[ScannedItem] = []
-        for name, path in paths.items():
+        for name, (relative, category) in TOOLS.items():
+            path = Path.home() / relative
             if not path.exists():
                 continue
             items.append(
@@ -115,7 +139,7 @@ class DeveloperScanner(Scanner):
                     size=directory_size(path),
                     date=None,
                     source="developer",
-                    category="toolchain",
+                    category=category,
                     origin="Installation manuelle",
                 )
             )
