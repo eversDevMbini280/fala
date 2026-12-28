@@ -16,10 +16,11 @@ def test_developer_scanner_reads_npm_metadata(tmp_path: Path, monkeypatch) -> No
     scanner = DeveloperScanner()
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
 
-    items = scanner._npm_items()
+    # The scanner also reads real system packages, so order can't be trusted.
+    # Le scanner lit aussi les vrais paquets du système : l'ordre n'est pas fiable.
+    versions = {item.name: item.version for item in scanner._npm_items()}
 
-    assert items[0].name == "fala-cli"
-    assert items[0].version == "2.0.0"
+    assert versions["fala-cli"] == "2.0.0"
 
 
 def test_developer_scanner_ignores_missing_tools(tmp_path: Path, monkeypatch) -> None:
