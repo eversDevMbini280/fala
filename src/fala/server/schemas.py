@@ -88,12 +88,26 @@ class ReportOut(BaseModel):
 
 
 class DuplicateGroupOut(BaseModel):
-    """One explainable duplicate group."""
+    """Files that hold exactly the same bytes.
+    Fichiers qui contiennent exactement les mêmes octets.
+    """
 
-    key: str
-    reason: str
+    model_config = ConfigDict(from_attributes=True)
+
     size: int
-    items: list[ItemOut]
+    paths: list[str]
+
+
+class DuplicatesStateOut(BaseModel):
+    """Where the search stands, then its result.
+    Où en est la recherche, puis son résultat.
+    """
+
+    status: str
+    message: str | None = None
+    found: int = 0
+    wasted: int = 0
+    groups: list[DuplicateGroupOut] = []
 
 
 class SystemInfoOut(BaseModel):

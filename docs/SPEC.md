@@ -156,7 +156,7 @@ La check-list finale du guide, en entier, et les objectifs de la v0.1 :
 - [ ] `uvx le-fala` fonctionne sur un PC vierge.
 - [ ] `fala scan` respecte la limite de vitesse.
 - [ ] Une dizaine de fiches sont écrites, avec leur niveau de risque.
-- [ ] `fala duplicates` ne signale que des fichiers au contenu identique.
+- [x] `fala duplicates` ne signale que des fichiers au contenu identique.
 - [ ] Tous les textes affichés existent en français et en anglais.
 
 ## Décisions prises sur les incohérences du guide
@@ -179,7 +179,7 @@ La check-list finale du guide, en entier, et les objectifs de la v0.1 :
 1. [x] Corriger le test qui échoue sur GitHub.
 2. [x] Corriger les tailles Docker et Flatpak.
 3. [x] Accélérer le scan : dossier personnel et outils de développement.
-4. [ ] Trouver les vrais doublons.
+4. [x] Trouver les vrais doublons.
 5. [ ] Écrire les premières fiches et afficher le risque.
 6. [ ] Traduire les textes restés seulement en français.
 7. [ ] Changer le slogan, finir le README avec son image de démo, puis publier sur PyPI.

@@ -10,7 +10,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from fala.core.database import get_db
-from fala.core.duplicates import find_duplicates
 from fala.core.models import Item, TimelineEvent
 from fala.core.report import build_report
 from fala.core.report_export import render_csv, render_html
@@ -20,7 +19,7 @@ from fala.i18n import resolve_lang, t
 from . import jobs
 from .schemas import (
     CpuOut,
-    DuplicateGroupOut,
+    DuplicatesStateOut,
     ItemOut,
     ProcessOut,
     ReportOut,
@@ -125,11 +124,23 @@ def report_csv(db: DbSession) -> PlainTextResponse:
     )
 
 
-@router.get("/duplicates", response_model=list[DuplicateGroupOut])
-def duplicates(db: DbSession) -> list[DuplicateGroupOut]:
-    """Return explainable duplicate groups from the last scan."""
-    items = list(db.scalars(select(Item)).all())
-    return find_duplicates(items)[:100]
+@router.post("/duplicates", response_model=ScanStartedOut)
+def start_duplicates() -> ScanStartedOut:
+    """Start a search for identical files in the background.
+    Lance une recherche de fichiers identiques en tâche de fond.
+    """
+    return ScanStartedOut(job_id=jobs.start_duplicates())
+
+
+@router.get("/duplicates/{job_id}", response_model=DuplicatesStateOut)
+def duplicates_state(job_id: str, request: Request) -> DuplicatesStateOut:
+    """Give the state of a search, with its result once done.
+    Donne l'état d'une recherche, avec son résultat à la fin.
+    """
+    if job_id not in jobs.JOBS:
+        lang = resolve_lang(request.headers.get("x-fala-lang"))
+        raise HTTPException(404, t("error.duplicates_unknown", lang))
+    return DuplicatesStateOut(**jobs.JOBS[job_id])
 
 
 @router.get("/system", response_model=SystemInfoOut)

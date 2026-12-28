@@ -47,6 +47,17 @@ uv run fala find --category application --limit 10
 La taille de `--large` est exprimée en mégaoctets. Ces commandes utilisent le
 dernier scan enregistré ; lance `fala scan` si aucun résultat n'est disponible.
 
+## Trouver les fichiers en double
+
+```bash
+uv run fala duplicates
+uv run fala duplicates --min-size 0.1 --limit 50
+```
+
+Fala compare le contenu des fichiers du dossier personnel, à partir de 1 Mo par
+défaut. Il ignore la corbeille, `node_modules`, `venv` et `.venv`. Rien n'est
+supprimé : deux copies identiques peuvent être utiles toutes les deux.
+
 ## Observer et calmer le CPU
 
 ```bash
@@ -93,6 +104,6 @@ arriveront dans une version ultérieure.
 ## Limites actuelles
 
 - pas de suppression avant la v0.4 ;
-- pas encore de doublons ni de fichiers anciens ;
+- pas encore de recherche de fichiers anciens ;
 - Linux uniquement pour la v1 ;
 - aucune donnée n'est envoyée à l'extérieur.

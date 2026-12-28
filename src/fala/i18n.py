@@ -24,6 +24,22 @@ MESSAGES: dict[str, dict[str, str]] = {
     "cli.menu.serve": {"fr": "ouvrir l'interface web", "en": "open the web interface"},
     "cli.menu.report": {"fr": "voir le rapport", "en": "show the report"},
     "cli.menu.duplicates": {"fr": "voir les doublons", "en": "show duplicates"},
+    "cli.duplicates.running": {
+        "fr": "Comparaison des fichiers en cours, cela peut durer...",
+        "en": "Comparing files, this can take a while...",
+    },
+    "cli.duplicates.group": {
+        "fr": "{count} fichiers identiques de {size} Mo",
+        "en": "{count} identical files of {size} MB",
+    },
+    "cli.duplicates.done": {
+        "fr": "{count} groupe(s). Les copies occupent {size} Mo. Rien n'est supprimé.",
+        "en": "{count} group(s). Copies take {size} MB. Nothing is deleted.",
+    },
+    "cli.duplicates.empty": {
+        "fr": "Aucun fichier identique d'au moins {size} Mo.",
+        "en": "No identical files of at least {size} MB.",
+    },
     "cli.menu.ask_search": {"fr": "Texte à chercher :", "en": "Text to search:"},
     "cli.menu.ask_large": {
         "fr": "Taille minimale en Mo (vide pour tout) :",
@@ -59,6 +75,10 @@ MESSAGES: dict[str, dict[str, str]] = {
     "error.origin": {"fr": "Origine refusée", "en": "Origin refused"},
     "error.token": {"fr": "Jeton invalide", "en": "Invalid token"},
     "error.scan_unknown": {"fr": "Scan inconnu", "en": "Unknown scan"},
+    "error.duplicates_unknown": {
+        "fr": "Recherche de doublons inconnue",
+        "en": "Unknown duplicate search",
+    },
     "cli.top.temperature": {
         "fr": "Température : {value}",
         "en": "Temperature: {value}",

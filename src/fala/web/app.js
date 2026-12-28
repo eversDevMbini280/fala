@@ -13,6 +13,10 @@ const TEXTS = {
     html: "Télécharger HTML",
     csv: "Télécharger CSV",
     duplicates: "Doublons",
+    duplicatesAbout: "Fichiers personnels au contenu identique, à partir de 1 Mo. Rien n'est supprimé.",
+    duplicatesRunning: "Comparaison des fichiers en cours, cela peut durer…",
+    duplicatesDone: "{count} groupes · les copies occupent {size}",
+    duplicatesHeaders: ["Groupe", "Taille", "Fichier"],
     find: "Filtrer",
     search: "Rechercher…",
     searchLabel: "Rechercher un élément",
@@ -35,6 +39,10 @@ const TEXTS = {
     html: "Download HTML",
     csv: "Download CSV",
     duplicates: "Duplicates",
+    duplicatesAbout: "Personal files with identical content, from 1 MB. Nothing is deleted.",
+    duplicatesRunning: "Comparing files, this can take a while…",
+    duplicatesDone: "{count} groups · copies take {size}",
+    duplicatesHeaders: ["Group", "Size", "File"],
     find: "Filter",
     search: "Search…",
     searchLabel: "Search an item",
@@ -221,9 +229,8 @@ async function loadSystemFacts() {
     setNavCount("summary", report.sources.length);
     setNavCount("all", report.total_items);
     setNavCount("largest", Math.min(report.total_items, 100));
-    const [timeline, duplicates] = await Promise.all([api("/timeline"), api("/duplicates")]);
+    const timeline = await api("/timeline");
     setNavCount("timeline", timeline.length);
-    setNavCount("duplicates", duplicates.length);
   } catch (error) {
     showState(error.message, "error");
   }
@@ -393,14 +400,37 @@ async function downloadReport(path, filename) {
   }
 }
 
-/** Show explainable duplicate groups from the last scan.
- *  Affiche les groupes de doublons explicables du dernier scan. */
+let duplicatesSearch = null;
+
+/** Search identical files, or join the search already running.
+ *  Cherche les fichiers identiques, ou rejoint la recherche déjà en cours. */
+function searchDuplicates() {
+  duplicatesSearch ??= api("/duplicates", { method: "POST" })
+    .then((started) => waitForJob(`/duplicates/${started.job_id}`))
+    .finally(() => {
+      duplicatesSearch = null;
+    });
+  return duplicatesSearch;
+}
+
+/** Show files with identical content, once compared by the server.
+ *  Affiche les fichiers au contenu identique, une fois comparés par le serveur. */
 async function showDuplicates() {
+  setTable("duplicates", text.duplicates, text.duplicatesAbout);
+  renderTable([], text.duplicatesHeaders);
+  tableBody.rows[0].cells[0].textContent = text.duplicatesRunning;
+  showState(text.duplicatesRunning);
   try {
-    const groups = await api("/duplicates");
-    setTable("duplicates", "Doublons", "Éléments présents par plusieurs sources ou emplacements.");
-    renderTable(groups.flatMap((group) => group.items.map((item) => [group.key, group.reason, item.source, item.name, formatSize(item.size)])), ["Groupe", "Raison", "Source", "Nom", "Taille"]);
-    showState(`${text.duplicates} · ${groups.length}`);
+    const job = await searchDuplicates();
+    // The user may have opened another section during the search.
+    // L'utilisateur a pu ouvrir une autre section pendant la recherche.
+    if (!tablePanel.classList.contains("table-panel--duplicates")) return;
+    if (job.status === "error") throw new Error(fill(text.failed, { message: job.message }));
+    const done = fill(text.duplicatesDone, { count: job.found, size: formatSize(job.wasted) });
+    renderTable(job.groups.flatMap((group, index) => group.paths.map((path) => [index + 1, formatSize(group.size), path])), text.duplicatesHeaders);
+    if (!job.found) tableBody.rows[0].cells[0].textContent = done;
+    setNavCount("duplicates", job.found);
+    showState(done, "done");
   } catch (error) {
     showState(error.message, "error");
   }
@@ -429,29 +459,26 @@ async function showSection(view) {
   showState(`${view} · ${items.length}`);
 }
 
-/** Ask the server for a scan state until it finishes.
- *  Demande l'état du scan au serveur jusqu'à la fin. */
-function waitForScan(jobId) {
-  return new Promise((resolve) => {
-    const timer = setInterval(async () => {
-      try {
-        const job = await api(`/scans/${jobId}`);
-        if (job.status === "running") return;
-        clearInterval(timer);
-        if (job.status === "done") {
-          showState(fill(text.done, { count: job.found }), "done");
-          await refresh();
-        } else {
-          showState(fill(text.failed, { message: job.message }), "error");
-        }
-        resolve();
-      } catch (error) {
-        clearInterval(timer);
-        showState(error.message, "error");
-        resolve();
-      }
-    }, 1000);
-  });
+/** Ask the server for a job state every second until it finishes.
+ *  Demande l'état d'une tâche au serveur chaque seconde, jusqu'à la fin. */
+async function waitForJob(path) {
+  while (true) {
+    const job = await api(path);
+    if (job.status !== "running") return job;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+}
+
+/** Wait for a scan, then show its result.
+ *  Attend la fin d'un scan, puis affiche son résultat. */
+async function waitForScan(jobId) {
+  const job = await waitForJob(`/scans/${jobId}`);
+  if (job.status === "done") {
+    showState(fill(text.done, { count: job.found }), "done");
+    await refresh();
+  } else {
+    showState(fill(text.failed, { message: job.message }), "error");
+  }
 }
 
 /** Start a scan and follow its progress.

@@ -219,21 +219,35 @@ def run_report() -> None:
     console.print(table)
 
 
-def run_duplicates() -> None:
-    """Print explainable duplicate groups from the last scan."""
-    from sqlalchemy import select
+def run_duplicates(min_size: float = 1, limit: int = 20) -> None:
+    """Show files with identical content; nothing is deleted.
+    Montre les fichiers au contenu identique ; rien n'est supprimé.
+    """
+    from pathlib import Path
 
-    from fala.core.database import SessionLocal
-    from fala.core.duplicates import find_duplicates
-    from fala.core.models import Item, create_tables
+    from fala.core.duplicates import MEGABYTE, find_duplicates
 
-    create_tables()
-    with SessionLocal() as db:
-        groups = find_duplicates(list(db.scalars(select(Item)).all()))
-    table = Table("Groupe", "Raison", "Taille")
-    for group in groups[:100]:
-        table.add_row(group.key, group.reason, f"{group.size:,}")
-    console.print(table)
+    lang = get_lang()
+    with console.status(t("cli.duplicates.running", lang)):
+        groups = find_duplicates(Path.home(), int(min_size * MEGABYTE))
+    if not groups:
+        console.print(t("cli.duplicates.empty", lang, size=f"{min_size:g}"))
+        return
+    for group in groups[:limit]:
+        size = f"{group.size / MEGABYTE:,.1f}"
+        console.print(
+            t("cli.duplicates.group", lang, count=len(group.paths), size=size),
+            style="bold cyan",
+        )
+        for path in group.paths:
+            # One uncut line per path, so it can be copied; Text ignores [markup].
+            # Une ligne entière par chemin, pour le copier ; Text ignore les [balises].
+            console.print(Text(f"  {path}"), soft_wrap=True)
+        console.print()
+    wasted = sum(group.wasted for group in groups) / MEGABYTE
+    console.print(
+        t("cli.duplicates.done", lang, count=len(groups), size=f"{wasted:,.1f}")
+    )
 
 
 def run_serve(port: int = 8765, open_browser: bool = True) -> None:
@@ -410,9 +424,16 @@ def report() -> None:
 
 
 @app.command()
-def duplicates() -> None:
-    """Show explainable duplicate groups."""
-    run_duplicates()
+def duplicates(
+    min_size: float = typer.Option(
+        1, min=0, help="Taille minimale en Mo / min size in MB"
+    ),
+    limit: int = typer.Option(20, help="Nombre de groupes / number of groups"),
+) -> None:
+    """Show files with identical content; nothing is deleted.
+    Montre les fichiers au contenu identique ; rien n'est supprimé.
+    """
+    run_duplicates(min_size, limit)
 
 
 @app.command()
