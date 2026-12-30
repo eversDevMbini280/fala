@@ -189,7 +189,10 @@ def _browser(request: Request) -> set[int]:
     """Find the browser that shows the page, to protect it.
     Trouve le navigateur qui affiche la page, pour le protéger.
     """
-    return cooling.browser_pids(request.client.port) if request.client else set()
+    server = request.scope.get("server")
+    if not request.client or not server:
+        return set()
+    return cooling.browser_pids(request.client.port, server[1])
 
 
 def _state(proc: psutil.Process, browser: set[int]) -> str:

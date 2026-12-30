@@ -63,16 +63,24 @@ def _own_pids() -> set[int]:
     return {me.pid, *(parent.pid for parent in me.parents())}
 
 
-def browser_pids(port: int) -> set[int]:
-    """Processes of the browser that called the server from this local port.
-    Processus du navigateur qui a appelé le serveur depuis ce port local.
+def browser_pids(port: int, server_port: int) -> set[int]:
+    """Processes of the browser that called the server from this port.
+    Processus du navigateur qui a appelé le serveur depuis ce port.
+
+    Both ends count: another program may use the same port to go elsewhere.
+    Les deux bouts comptent : un autre programme peut avoir le même port, vers ailleurs.
 
     Freezing them would also freeze the page that can wake them up.
     Les geler gèlerait aussi la page qui permet de les relancer.
     """
     for proc in psutil.process_iter():
         try:
-            if all(link.laddr.port != port for link in proc.net_connections("tcp")):
+            ends = [
+                (link.laddr.port, link.raddr.port)
+                for link in proc.net_connections("tcp")
+                if link.raddr
+            ]
+            if (port, server_port) not in ends:
                 continue
             program = proc.exe()
             while (parent := proc.parent()) and parent.exe() == program:
