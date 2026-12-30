@@ -7,6 +7,7 @@ import socket
 import subprocess
 import sys
 from collections.abc import Iterator
+from contextlib import contextmanager
 
 import psutil
 import pytest
@@ -30,10 +31,10 @@ def client() -> TestClient:
     return TestClient(app, base_url="http://127.0.0.1", headers=HEADERS)
 
 
-@pytest.fixture
-def sleeper() -> Iterator[psutil.Process]:
-    """A harmless process of ours, closed at the end.
-    Un processus à nous, sans danger, fermé à la fin.
+@contextmanager
+def _started() -> Iterator[psutil.Process]:
+    """Run a harmless process of ours, closed at the end.
+    Lance un processus à nous, sans danger, fermé à la fin.
     """
     code = "import time; print('ready', flush=True); time.sleep(60)"
     child = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)
@@ -43,6 +44,15 @@ def sleeper() -> Iterator[psutil.Process]:
     yield psutil.Process(child.pid)
     child.kill()
     child.communicate(timeout=10)
+
+
+@pytest.fixture
+def sleeper() -> Iterator[psutil.Process]:
+    """One such process for the test.
+    Un tel processus pour le test.
+    """
+    with _started() as proc:
+        yield proc
 
 
 @pytest.fixture
@@ -77,6 +87,14 @@ def _ask(client: TestClient, proc: psutil.Process, action: str, shift: float = 0
     return client.post(f"/api/processes/{proc.pid}", json=body)
 
 
+def _accepted(client: TestClient, proc: psutil.Process, action: str) -> None:
+    """Send one action that must work, and show why if it does not.
+    Envoie une action qui doit marcher, et montre pourquoi sinon.
+    """
+    answer = _ask(client, proc, action)
+    assert answer.status_code == 200, answer.text
+
+
 def _state(client: TestClient, proc: psutil.Process) -> str | None:
     """Read the state shown by the page, None when it is not listed.
     Lit l'état montré par la page, None quand il n'est pas dans la liste.
@@ -103,17 +121,28 @@ def test_page_can_pause_resume_and_close(client: TestClient, sleeper) -> None:
     """A paused process stays listed, or nobody could wake it up.
     Un processus en pause reste affiché, sinon personne ne pourrait le relancer.
     """
-    assert _ask(client, sleeper, "pause").status_code == 200
+    _accepted(client, sleeper, "pause")
     assert _state(client, sleeper) == "paused"
 
-    assert _ask(client, sleeper, "resume").status_code == 200
+    _accepted(client, sleeper, "resume")
     assert not cooling.is_paused(sleeper)
 
-    assert _ask(client, sleeper, "slow").status_code == 200
+    _accepted(client, sleeper, "slow")
     assert cooling.is_slowed(sleeper)
 
-    assert _ask(client, sleeper, "close").status_code == 200
+    _accepted(client, sleeper, "close")
     assert psutil.wait_procs([sleeper], timeout=10)[0]
+
+
+def test_pause_works_right_after_the_start(client: TestClient) -> None:
+    """Windows may refuse while a new process is still settling: try many.
+    Windows peut refuser pendant qu'un processus s'installe : on en essaie plusieurs.
+    """
+    for _ in range(15):
+        with _started() as proc:
+            _accepted(client, proc, "pause")
+            _accepted(client, proc, "resume")
+            assert not cooling.is_paused(proc)
 
 
 def test_reused_number_is_refused(client: TestClient, sleeper) -> None:
