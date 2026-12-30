@@ -81,8 +81,9 @@ Déjà dans le code :
 7. [x] Traduire les textes qui n'existaient qu'en français.
 8. [ ] Publier :
    - [x] Finir le README avec son image de démo.
-   - [ ] Mettre des adresses complètes pour les images du README (PyPI ne lit pas les
+   - [x] Mettre des adresses complètes pour les images du README (PyPI ne lit pas les
      chemins du dépôt) et y remettre `uv tool install le-fala`.
+   - [x] Construire le paquet et l'essayer dans un environnement vide.
    - [ ] Publier sur PyPI.
 
 Déjà codé en avance sur la v0.2 : conteneurs, volumes et cache de construction Docker,

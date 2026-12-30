@@ -12,6 +12,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from fala import app_version
 from fala.core import cooling
 from fala.core.cards import CARDS
 from fala.core.database import get_db
@@ -48,7 +49,7 @@ def status() -> StatusOut:
     """Say the server is alive.
     Dit que le serveur est vivant.
     """
-    return StatusOut(app="fala", version="0.1.0")
+    return StatusOut(app="fala", version=app_version())
 
 
 @router.post("/scans", response_model=ScanStartedOut)

@@ -1,6 +1,6 @@
 <div align="center">
 
-![Fala : comprends ton PC avant d'y toucher](docs/banner.png)
+![Fala : comprends ton PC avant d'y toucher](https://raw.githubusercontent.com/eversDevMbini280/fala/main/docs/banner.png)
 
 **Comprends ton PC avant d'y toucher.**
 
@@ -13,7 +13,7 @@ ce qui chauffe ton processeur, puis t'explique chaque élément. La suppression 
 
 </div>
 
-![Fala dans le terminal, puis sur sa page web](docs/demo.gif)
+![Fala dans le terminal, puis sur sa page web](https://raw.githubusercontent.com/eversDevMbini280/fala/main/docs/demo.gif)
 
 <div align="center"><sub>Démonstration avec des données d'exemple.</sub></div>
 
@@ -36,7 +36,7 @@ et un gros bouton « Supprimer ». Mais que se passe-t-il si tu cliques ?
 Il faut Linux et [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```bash
-uv tool install git+https://github.com/eversDevMbini280/fala
+uv tool install le-fala
 ```
 
 Puis lance ta première analyse :
@@ -60,7 +60,7 @@ fala scan
 | `fala serve` ou `waka` | Ouvre la page web locale, qui fait tout ce qui précède |
 
 Fala parle français et anglais : `fala --lang en scan`. Toutes les options sont dans le
-[guide d'utilisation](docs/UTILISATION.md).
+[guide d'utilisation](https://github.com/eversDevMbini280/fala/blob/main/docs/UTILISATION.md).
 
 ## Les niveaux de risque
 
@@ -93,7 +93,7 @@ flowchart LR
 ```
 
 Le jeton change à chaque lancement : un autre site ne peut pas interroger Fala.
-Les détails sont dans [l'architecture](docs/ARCHITECTURE.md).
+Les détails sont dans [l'architecture](https://github.com/eversDevMbini280/fala/blob/main/docs/ARCHITECTURE.md).
 
 ## Feuille de route
 
@@ -105,17 +105,17 @@ Les détails sont dans [l'architecture](docs/ARCHITECTURE.md).
 - [ ] **v0.4, nettoyer** : aperçu, corbeille, annulation, journal
 - [ ] Plus tard : paquet `.deb`, macOS et Windows
 
-Le détail est dans la [spécification](docs/SPEC.md).
+Le détail est dans la [spécification](https://github.com/eversDevMbini280/fala/blob/main/docs/SPEC.md).
 
 ## Contribuer
 
 Une fiche fausse ou un élément mal reconnu ? Ouvre une
 [issue](https://github.com/eversDevMbini280/fala/issues). Pour proposer du code, lis
-[CONTRIBUTING.md](CONTRIBUTING.md).
+[CONTRIBUTING.md](https://github.com/eversDevMbini280/fala/blob/main/CONTRIBUTING.md).
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](https://github.com/eversDevMbini280/fala/blob/main/LICENSE)
 
 [ci]: https://github.com/eversDevMbini280/fala/actions
 [ci-badge]: https://github.com/eversDevMbini280/fala/actions/workflows/ci.yml/badge.svg

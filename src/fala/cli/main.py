@@ -7,7 +7,6 @@ from __future__ import annotations
 import shlex
 import threading
 import webbrowser
-from importlib.metadata import PackageNotFoundError, version
 from typing import TYPE_CHECKING
 
 import typer
@@ -15,6 +14,7 @@ from rich.console import Console
 from rich.table import Column, Table
 from rich.text import Text
 
+from fala import app_version
 from fala.cli.banner import MUTED, print_banner
 from fala.core.cards import CARDS, GREEN, ORANGE, RED, UNKNOWN, card_key, risk_of
 from fala.i18n import MESSAGES, resolve_lang, source_name, t
@@ -58,16 +58,6 @@ def get_lang() -> str:
     Donne la langue choisie pour cette exécution.
     """
     return _chosen["lang"]
-
-
-def app_version() -> str:
-    """Version of the installed package, or the source default.
-    Version du paquet installé, ou celle du code source.
-    """
-    try:
-        return version("le-fala")
-    except PackageNotFoundError:
-        return "0.1.0"
 
 
 def show_items(items: list[Item]) -> None:
