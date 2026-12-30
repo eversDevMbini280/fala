@@ -3,6 +3,7 @@ JSON renvoyé par l'API.
 """
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -34,8 +35,20 @@ class ItemOut(BaseModel):
     origin: str | None
     installed_at: datetime | None
     details: str | None
-    confidence: str | None
-    recommendation: str | None
+    card: str | None
+
+
+class CardOut(BaseModel):
+    """One card, in the language of the page.
+    Une fiche, dans la langue de la page.
+    """
+
+    risk: str
+    title: str
+    what: str
+    without: str
+    check: str
+    commands: list[str]
 
 
 class ScanStartedOut(BaseModel):
@@ -85,15 +98,30 @@ class ReportOut(BaseModel):
     sources: list[SourceSummaryOut]
     largest: list[ItemOut]
     timeline_count: int
+    risks: dict[str, int]
 
 
 class DuplicateGroupOut(BaseModel):
-    """One explainable duplicate group."""
+    """Files that hold exactly the same bytes.
+    Fichiers qui contiennent exactement les mêmes octets.
+    """
 
-    key: str
-    reason: str
+    model_config = ConfigDict(from_attributes=True)
+
     size: int
-    items: list[ItemOut]
+    paths: list[str]
+
+
+class DuplicatesStateOut(BaseModel):
+    """Where the search stands, then its result.
+    Où en est la recherche, puis son résultat.
+    """
+
+    status: str
+    message: str | None = None
+    found: int = 0
+    wasted: int = 0
+    groups: list[DuplicateGroupOut] = []
 
 
 class SystemInfoOut(BaseModel):
@@ -105,8 +133,7 @@ class SystemInfoOut(BaseModel):
     disk_total: int
     disk_used: int
     disk_free: int
-    trash_size: int
-    trash_count: int
+    scanned_at: datetime | None
 
 
 class ProcessOut(BaseModel):
@@ -117,6 +144,34 @@ class ProcessOut(BaseModel):
     pid: int
     name: str
     cpu: float
+    started: float
+    state: Literal["protected", "paused", "slowed", "normal"]
+
+
+class ProcessChildrenOut(BaseModel):
+    """Programs that may close with a process.
+    Programmes qui peuvent se fermer avec un processus.
+    """
+
+    closes_with: list[str]
+
+
+class ProcessActionIn(BaseModel):
+    """What the user asks for, on which process.
+    Ce que l'utilisateur demande, et sur quel processus.
+    """
+
+    started: float
+    action: Literal["slow", "pause", "resume", "close"]
+
+
+class ProcessActionOut(BaseModel):
+    """The action that was done.
+    L'action qui a été faite.
+    """
+
+    pid: int
+    action: str
 
 
 class CpuOut(BaseModel):
@@ -126,4 +181,3 @@ class CpuOut(BaseModel):
 
     temperature: float | None
     processes: list[ProcessOut]
-    protected: int

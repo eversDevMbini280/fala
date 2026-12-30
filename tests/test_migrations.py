@@ -14,4 +14,4 @@ def test_current_schema_contains_item_metadata_columns() -> None:
 
     columns = {column["name"] for column in inspect(engine).get_columns("items")}
 
-    assert {"version", "confidence", "recommendation"} <= columns
+    assert {"version", "card"} <= columns

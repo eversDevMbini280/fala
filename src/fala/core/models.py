@@ -27,13 +27,18 @@ def _migrate_item_columns() -> None:
         "origin": "TEXT",
         "installed_at": "DATETIME",
         "details": "TEXT",
-        "confidence": "TEXT",
-        "recommendation": "TEXT",
+        "card": "TEXT",
     }
-    missing = ((name, column_type) for name, column_type in additions.items() if name not in columns)
+    missing = (
+        (name, column_type)
+        for name, column_type in additions.items()
+        if name not in columns
+    )
     with engine.begin() as connection:
         for name, column_type in missing:
-            connection.execute(text(f"ALTER TABLE items ADD COLUMN {name} {column_type}"))
+            connection.execute(
+                text(f"ALTER TABLE items ADD COLUMN {name} {column_type}")
+            )
 
 
 class Scan(Base):
@@ -62,13 +67,12 @@ class Item(Base):
     size: Mapped[int | None]
     source: Mapped[str]
     category: Mapped[str]
-    risk: Mapped[str]  # "inconnu" en v1 ; la v0.2 met "rouge", "orange" ou "vert"
+    risk: Mapped[str]  # celui de la fiche : "vert", "orange", "rouge" ou "inconnu"
     version: Mapped[str | None]
     origin: Mapped[str | None]
     installed_at: Mapped[datetime | None]
     details: Mapped[str | None]
-    confidence: Mapped[str | None]
-    recommendation: Mapped[str | None]
+    card: Mapped[str | None]  # clé de la fiche dans cards.py, vide si inconnue
     scan: Mapped[Scan] = relationship(back_populates="items")
 
 

@@ -1,49 +1,127 @@
-"""Find explainable duplicates in the last scan."""
+"""Find files with identical content, without changing anything.
+Trouve les fichiers au contenu identique, sans rien modifier.
+"""
 
+import hashlib
+import os
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
-from .models import Item
+from fala.scanners.base import readable
+from fala.scanners.walk import RECONSTRUCTIBLE
+
+MEGABYTE = 1024 * 1024
+START_LENGTH = 64 * 1024
 
 
 @dataclass(frozen=True)
 class DuplicateGroup:
-    """Describe one group of potentially repeated software."""
+    """Files that hold exactly the same bytes.
+    Fichiers qui contiennent exactement les mêmes octets.
+    """
 
-    key: str
-    reason: str
     size: int
-    items: list[Item]
+    paths: list[str]
+
+    @property
+    def wasted(self) -> int:
+        """Space taken by the copies, one file being kept.
+        Place prise par les copies, en gardant un fichier.
+        """
+        return self.size * (len(self.paths) - 1)
 
 
-def find_duplicates(items: list[Item]) -> list[DuplicateGroup]:
-    """Group items sharing a normalized name across sources or paths."""
-    by_name: dict[str, list[Item]] = defaultdict(list)
-    for item in items:
-        key = _normalize(item.name)
-        if key:
-            by_name[key].append(item)
-    groups: list[DuplicateGroup] = []
-    for key, candidates in by_name.items():
-        sources = {item.source for item in candidates}
-        paths = {item.path for item in candidates if item.path}
-        if len(sources) > 1:
-            reason = "plusieurs sources"
-        elif len(paths) > 1:
-            reason = "plusieurs emplacements"
-        else:
+def find_duplicates(root: Path, min_size: int = MEGABYTE) -> list[DuplicateGroup]:
+    """Group identical files below a folder, biggest waste first.
+    Regroupe les fichiers identiques d'un dossier, le plus gros gaspillage d'abord.
+
+    Only files of the same size are opened, and most differ from the first bytes.
+    Seuls les fichiers de même taille sont ouverts, et souvent leur début suffit.
+    """
+    groups = [
+        DuplicateGroup(size, sorted(readable(path) for path in same_content))
+        for size, same_size in _files_by_size(root, max(min_size, 1)).items()
+        for same_start in _split(_without_hard_links(same_size), _start_digest)
+        for same_content in _split(same_start, _full_digest)
+    ]
+    return sorted(groups, key=lambda group: group.wasted, reverse=True)
+
+
+def _files_by_size(root: Path, min_size: int) -> dict[int, list[str]]:
+    """List files by size, leaving out trash and folders that can be rebuilt.
+    Liste les fichiers par taille, sans la corbeille ni les dossiers reconstructibles.
+    """
+    trash = str(root / ".local" / "share" / "Trash")
+    by_size: dict[int, list[str]] = defaultdict(list)
+    stack = [str(root)]
+    while stack:
+        try:
+            entries = list(os.scandir(stack.pop()))
+        except OSError:
             continue
-        groups.append(
-            DuplicateGroup(
-                key=key,
-                reason=reason,
-                size=sum(item.size or 0 for item in candidates),
-                items=candidates,
-            )
-        )
-    return sorted(groups, key=lambda group: group.size, reverse=True)
+        for entry in entries:
+            try:
+                if entry.is_dir(follow_symlinks=False):
+                    if entry.name not in RECONSTRUCTIBLE and entry.path != trash:
+                        stack.append(entry.path)
+                    continue
+                if not entry.is_file(follow_symlinks=False):
+                    continue
+                size = entry.stat(follow_symlinks=False).st_size
+            except OSError:
+                continue
+            if size >= min_size:
+                by_size[size].append(entry.path)
+    return by_size
 
 
-def _normalize(name: str) -> str:
-    """Normalize package names for a conservative comparison."""
-    return "".join(character.lower() for character in name if character.isalnum())
+def _without_hard_links(paths: list[str]) -> list[str]:
+    """Keep one name per file: hard links share the same bytes, not copies.
+    Garde un nom par fichier : des liens physiques partagent les mêmes octets.
+
+    os.stat is needed here: on Windows, os.scandir does not identify files.
+    os.stat est nécessaire : sous Windows, os.scandir n'identifie pas les fichiers.
+    """
+    if len(paths) < 2:
+        return paths
+    unique: dict[tuple[int, int], str] = {}
+    for path in paths:
+        try:
+            info = os.stat(path)
+        except OSError:
+            continue
+        unique.setdefault((info.st_dev, info.st_ino), path)
+    return list(unique.values())
+
+
+def _split(paths: list[str], digest: Callable[[str], bytes]) -> list[list[str]]:
+    """Split files by digest and drop those left alone or unreadable.
+    Sépare les fichiers par empreinte, sans ceux qui sont seuls ou illisibles.
+    """
+    if len(paths) < 2:
+        return []
+    by_digest: dict[bytes, list[str]] = defaultdict(list)
+    for path in paths:
+        try:
+            by_digest[digest(path)].append(path)
+        except OSError:
+            continue
+    return [group for group in by_digest.values() if len(group) > 1]
+
+
+def _start_digest(path: str) -> bytes:
+    """Digest of the first bytes, to avoid reading most files in full.
+    Empreinte du début, pour éviter de lire la plupart des fichiers en entier.
+    """
+    with open(path, "rb") as file:
+        return hashlib.sha256(file.read(START_LENGTH)).digest()
+
+
+def _full_digest(path: str) -> bytes:
+    """Digest of the whole content.
+    Empreinte de tout le contenu.
+    """
+    with open(path, "rb") as file:
+        return hashlib.file_digest(file, "sha256").digest()

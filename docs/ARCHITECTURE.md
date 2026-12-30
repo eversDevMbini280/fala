@@ -20,10 +20,12 @@ src/fala/
 ├── core/           logique métier, sans FastAPI ni Typer
 │   ├── scan_service.py
 │   ├── cooling.py
+│   ├── cards.py    les fiches : explication, risque, commandes (fr et en)
 │   ├── database.py connexion et sessions (partagées par la CLI et le serveur)
 │   └── models.py   les tables (SQLAlchemy)
 ├── scanners/       une source par fichier
 │   ├── base.py     modèle commun (Scanner, ScannedItem)
+│   ├── walk.py     lit le dossier personnel une fois, sur plusieurs cœurs
 │   └── apt.py, snap.py, ...
 ├── server/
 │   ├── main.py     assemble l'application, gère les erreurs
@@ -33,7 +35,11 @@ src/fala/
 │   └── jobs.py     scans en tâche de fond
 └── web/
     ├── index.html
-    ├── app.js
+    ├── texts.js    tous les textes (fr et en)
+    ├── tools.js    éléments, formats, appels au serveur
+    ├── disk.js     section Disque
+    ├── activity.js sections Processeur, Doublons, Historique
+    ├── app.js      onglets, langue, démarrage
     └── style.css
 tests/              pytest, base temporaire via FALA_DATA_DIR
 

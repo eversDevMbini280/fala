@@ -4,18 +4,14 @@ Enregistre un scan dans la base, en remplaçant le précédent.
 
 import platform
 
-from sqlalchemy import delete
+from sqlalchemy import delete, insert
 
 from fala.scanners.apt import AptEvent
 from fala.scanners.base import ScannedItem
 
+from .cards import card_key, risk_of
 from .database import SessionLocal
-from .explanations import explain_item
 from .models import Item, Scan, TimelineEvent, create_tables
-
-# v1 doesn't judge risk yet; the v0.2 rules will fill this column.
-# La v1 ne juge pas encore le risque ; les règles de la v0.2 rempliront cette colonne.
-UNKNOWN_RISK = "inconnu"
 
 
 def save_scan(found: list[ScannedItem], events: list[AptEvent] | None = None) -> None:
@@ -28,23 +24,6 @@ def save_scan(found: list[ScannedItem], events: list[AptEvent] | None = None) ->
         db.execute(delete(Item))
         db.execute(delete(Scan))
         scan = Scan(system=platform.system().lower())
-        scan.items = [
-            Item(
-                name=item.name,
-                path=item.path,
-                size=item.size,
-                source=item.source,
-                category=item.category,
-                risk=UNKNOWN_RISK,
-                version=item.version,
-                origin=item.origin,
-                installed_at=item.installed_at or item.date,
-                details=item.details,
-                confidence=explain_item(item).confidence,
-                recommendation=explain_item(item).recommendation,
-            )
-            for item in found
-        ]
         scan_events = events or []
         scan.events = [
             TimelineEvent(
@@ -58,4 +37,30 @@ def save_scan(found: list[ScannedItem], events: list[AptEvent] | None = None) ->
             for event in scan_events
         ]
         db.add(scan)
+        db.flush()  # donne son numéro au scan
+        if found:
+            # One request for all items: a developer's disk has thousands.
+            # Une seule requête pour tous : un disque de développeur en a des milliers.
+            db.execute(insert(Item), [_row(item, scan.id) for item in found])
         db.commit()
+
+
+def _row(item: ScannedItem, scan_id: int) -> dict[str, object]:
+    """Turn a scanned item into a database row, with its card and its risk.
+    Transforme un élément scanné en ligne de la base, avec sa fiche et son risque.
+    """
+    card = card_key(item)
+    return {
+        "scan_id": scan_id,
+        "name": item.name,
+        "path": item.path,
+        "size": item.size,
+        "source": item.source,
+        "category": item.category,
+        "risk": risk_of(card),
+        "version": item.version,
+        "origin": item.origin,
+        "installed_at": item.installed_at or item.date,
+        "details": item.details,
+        "card": card,
+    }

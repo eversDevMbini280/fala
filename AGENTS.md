@@ -82,8 +82,14 @@ En cas de conflit, l'ordre est : ce fichier AGENTS.md, puis les skills du projet
 - Pas de CORS ouvert, pas de `innerHTML` avec des données : `textContent` uniquement.
 
 ## Sécurité et suppression
-- La suppression de fichiers n'est branchée qu'en v0.4, jamais avant. Toujours corbeille
-  (`send2trash`), `--dry-run` d'abord, journal pour annuler.
+- La suppression de fichiers n'est branchée qu'en v0.4, jamais avant. `--dry-run` d'abord,
+  accord de l'utilisateur ensuite, journal toujours.
+- Fichiers personnels, éléments sans fiche, ou au moindre doute : toujours la corbeille
+  (`send2trash`), pour pouvoir annuler.
+- Caches et dossiers qui se recréent, avec une fiche au risque vert : effacement direct
+  autorisé. Fala dit avant l'accord que ce n'est pas annulable.
+- Fala ne lance jamais `sudo` et ne demande jamais le mot de passe administrateur : il
+  affiche la commande à copier.
 - Jamais de secret, jeton ou base de données dans Git.
 
 ## Git
