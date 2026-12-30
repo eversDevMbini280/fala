@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from fala.scanners.base import readable
-from fala.scanners.home import RECONSTRUCTIBLE
+from fala.scanners.walk import RECONSTRUCTIBLE
 
 MEGABYTE = 1024 * 1024
 START_LENGTH = 64 * 1024

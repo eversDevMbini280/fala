@@ -25,6 +25,7 @@ src/fala/
 │   └── models.py   les tables (SQLAlchemy)
 ├── scanners/       une source par fichier
 │   ├── base.py     modèle commun (Scanner, ScannedItem)
+│   ├── walk.py     lit le dossier personnel une fois, sur plusieurs cœurs
 │   └── apt.py, snap.py, ...
 ├── server/
 │   ├── main.py     assemble l'application, gère les erreurs

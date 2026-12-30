@@ -4,7 +4,7 @@ Enregistre un scan dans la base, en remplaçant le précédent.
 
 import platform
 
-from sqlalchemy import delete
+from sqlalchemy import delete, insert
 
 from fala.scanners.apt import AptEvent
 from fala.scanners.base import ScannedItem
@@ -24,22 +24,6 @@ def save_scan(found: list[ScannedItem], events: list[AptEvent] | None = None) ->
         db.execute(delete(Item))
         db.execute(delete(Scan))
         scan = Scan(system=platform.system().lower())
-        scan.items = [
-            Item(
-                name=item.name,
-                path=item.path,
-                size=item.size,
-                source=item.source,
-                category=item.category,
-                risk=risk_of(card_key(item)),
-                version=item.version,
-                origin=item.origin,
-                installed_at=item.installed_at or item.date,
-                details=item.details,
-                card=card_key(item),
-            )
-            for item in found
-        ]
         scan_events = events or []
         scan.events = [
             TimelineEvent(
@@ -53,4 +37,30 @@ def save_scan(found: list[ScannedItem], events: list[AptEvent] | None = None) ->
             for event in scan_events
         ]
         db.add(scan)
+        db.flush()  # donne son numéro au scan
+        if found:
+            # One request for all items: a developer's disk has thousands.
+            # Une seule requête pour tous : un disque de développeur en a des milliers.
+            db.execute(insert(Item), [_row(item, scan.id) for item in found])
         db.commit()
+
+
+def _row(item: ScannedItem, scan_id: int) -> dict[str, object]:
+    """Turn a scanned item into a database row, with its card and its risk.
+    Transforme un élément scanné en ligne de la base, avec sa fiche et son risque.
+    """
+    card = card_key(item)
+    return {
+        "scan_id": scan_id,
+        "name": item.name,
+        "path": item.path,
+        "size": item.size,
+        "source": item.source,
+        "category": item.category,
+        "risk": risk_of(card),
+        "version": item.version,
+        "origin": item.origin,
+        "installed_at": item.installed_at or item.date,
+        "details": item.details,
+        "card": card,
+    }

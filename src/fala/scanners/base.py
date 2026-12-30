@@ -69,6 +69,18 @@ class Scanner:
         raise NotImplementedError
 
 
+def file_status(entry: os.DirEntry[str]) -> os.stat_result:
+    """Read a file's size and how many names it has, without following links.
+    Lit la taille d'un fichier et son nombre de noms, sans suivre les liens.
+    """
+    status = entry.stat(follow_symlinks=False)
+    if status.st_nlink == 0:
+        # On Windows, os.scandir leaves this out: ask for the full details.
+        # Sous Windows, os.scandir ne le dit pas : on demande le détail complet.
+        status = os.stat(entry.path, follow_symlinks=False)
+    return status
+
+
 def new_bytes(entry: os.DirEntry[str], linked: set[tuple[int, int]]) -> int:
     """Give a file's size, or 0 when another name of it was already counted.
     Donne la taille d'un fichier, ou 0 si un autre de ses noms est déjà compté.
@@ -76,11 +88,7 @@ def new_bytes(entry: os.DirEntry[str], linked: set[tuple[int, int]]) -> int:
     uv and pnpm link the same file into many projects: the disk holds it once.
     uv et pnpm lient un même fichier dans plusieurs projets : il existe une fois.
     """
-    info = entry.stat(follow_symlinks=False)
-    if info.st_nlink == 0:
-        # On Windows, os.scandir leaves this out: ask for the full details.
-        # Sous Windows, os.scandir ne le dit pas : on demande le détail complet.
-        info = os.stat(entry.path, follow_symlinks=False)
+    info = file_status(entry)
     if info.st_nlink > 1:
         identity = (info.st_dev, info.st_ino)
         if identity in linked:

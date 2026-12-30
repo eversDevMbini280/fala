@@ -2,15 +2,11 @@
 Inspecte le dossier personnel de l'utilisateur, en lecture seule.
 """
 
-import heapq
-import os
-from collections import Counter
+from collections.abc import Iterable
 from pathlib import Path
 
-from .base import ScannedItem, Scanner, new_bytes
-
-RECONSTRUCTIBLE = {"node_modules", ".venv", "venv"}
-MAX_LARGE_FILES = 100
+from .base import ScannedItem, Scanner
+from .walk import walk_home
 
 
 class HomeScanner(Scanner):
@@ -19,6 +15,13 @@ class HomeScanner(Scanner):
     """
 
     name = "home"
+
+    def __init__(self, watched: Iterable[str] = ()) -> None:
+        """Remember the folders to measure on behalf of another scanner.
+        Retient les dossiers à mesurer pour le compte d'un autre scanner.
+        """
+        self.watched = watched
+        self.watched_sizes: dict[str, int] = {}
 
     def available(self) -> bool:
         """Return whether the current home directory can be read.
@@ -29,74 +32,24 @@ class HomeScanner(Scanner):
     def scan(self) -> list[ScannedItem]:
         """Return top-level directories, large files and build directories.
         Renvoie les dossiers principaux, les gros fichiers et les reconstructibles.
-
-        The home is read only once: each file is added to every folder that needs it.
-        Le dossier n'est lu qu'une fois : chaque fichier compte pour ses dossiers.
         """
-        home = str(Path.home())
-        sizes: Counter[str] = Counter()
-        file_counts: Counter[str] = Counter()
-        top: list[str] = []
-        special: list[str] = []
-        large: list[tuple[int, str]] = []
-        linked: set[tuple[int, int]] = set()
-        # Each folder travels with the listed folders that contain it.
-        # Chaque dossier voyage avec les dossiers listés qui le contiennent.
-        stack: list[tuple[str, tuple[str, ...]]] = [(home, ())]
-        while stack:
-            directory, containers = stack.pop()
-            try:
-                entries = list(os.scandir(directory))
-            except OSError:
-                continue
-            size = 0
-            files = 0
-            for entry in entries:
-                try:
-                    if entry.is_dir(follow_symlinks=False):
-                        inside = containers
-                        if directory == home:
-                            top.append(entry.path)
-                            inside = (entry.path,)
-                        if entry.name in RECONSTRUCTIBLE:
-                            special.append(entry.path)
-                            inside = (*inside, entry.path)
-                        stack.append((entry.path, inside))
-                    elif entry.is_file(follow_symlinks=False):
-                        file_size = new_bytes(entry, linked)
-                        size += file_size
-                        files += 1
-                        _keep_largest(large, file_size, entry.path)
-                except OSError:
-                    continue
-            for container in set(containers):
-                sizes[container] += size
-                file_counts[container] += files
-        return (
-            [
-                _item(path, sizes[path], "personal", f"{file_counts[path]} fichiers")
-                for path in top
-                if sizes[path]
-            ]
-            + [
-                _item(path, sizes[path], "reconstructible", Path(path).name)
-                for path in special
-            ]
-            + [
-                _item(path, size, "large-file", "Gros fichier personnel")
-                for size, path in sorted(large, reverse=True)
-            ]
-        )
-
-
-def _keep_largest(large: list[tuple[int, str]], size: int, path: str) -> None:
-    """Keep this file only if it is among the largest seen so far.
-    Garde ce fichier seulement s'il est parmi les plus gros déjà vus.
-    """
-    if len(large) < MAX_LARGE_FILES:
-        heapq.heappush(large, (size, path))
-    elif size > large[0][0]:
-        heapq.heapreplace(large, (size, path))
+        found = walk_home(str(Path.home()), self.watched)
+        self.watched_sizes = dict(found.watched)
+        sizes = found.sizes
+        folders = [
+            _item(path, sizes[path], "personal", f"{found.file_counts[path]} fichiers")
+            for path in found.top
+            if sizes[path]
+        ]
+        reconstructible = [
+            _item(path, sizes[path], "reconstructible", Path(path).name)
+            for path in found.reconstructible
+        ]
+        large = [
+            _item(path, size, "large-file", "Gros fichier personnel")
+            for size, path in sorted(found.large, reverse=True)
+        ]
+        return folders + reconstructible + large
 
 
 def _item(path: str, size: int, category: str, origin: str) -> ScannedItem:

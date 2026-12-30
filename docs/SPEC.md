@@ -67,7 +67,10 @@ Déjà dans le code :
 
 1. [ ] Scan complet en moins de 30 secondes pour 1 million de fichiers.
    - [x] Ne plus mesurer plusieurs fois les `node_modules` et `venv` imbriqués.
-   - [ ] Atteindre la limite sur un vrai PC : 78 secondes mesurées le 28 décembre 2026.
+   - [x] Lire le dossier personnel une seule fois, en partageant le travail entre les cœurs,
+     pendant que les autres scanners travaillent.
+   - [ ] Atteindre la limite sur un vrai PC : 78 secondes mesurées le 28 décembre 2026,
+     avant ce changement.
 2. [x] Lire les tailles Docker (« 1.5GB ») et Flatpak.
 3. [x] Trouver les caches : uv, pip, npm, Gradle, navigateurs.
 4. [x] Vrais doublons, par contenu identique (voir « Doublons »).

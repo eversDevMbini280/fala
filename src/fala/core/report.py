@@ -1,7 +1,8 @@
 """Build read-only summaries from the last stored scan."""
 
+import os
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -34,14 +35,18 @@ class Report:
     risks: dict[str, int] = field(default_factory=dict)
 
 
-def _nearest_parent(path: Path, known: dict[Path, Item]) -> Item | None:
-    """Give the closest listed folder that contains this path.
-    Donne le dossier listé le plus proche qui contient ce chemin.
+def _holders(path: str, known: dict[str, Item]) -> Iterator[Item]:
+    """Give the listed folders that contain this path, the closest first.
+    Donne les dossiers listés qui contiennent ce chemin, le plus proche d'abord.
     """
-    return next((known[parent] for parent in path.parents if parent in known), None)
+    parent = os.path.dirname(path)
+    while parent != path:
+        if parent in known:
+            yield known[parent]
+        path, parent = parent, os.path.dirname(parent)
 
 
-def _counts_alone(path: Path, known: dict[Path, Item]) -> bool:
+def _counts_alone(path: str, known: dict[str, Item]) -> bool:
     """False when home lists something that belongs to its container.
     Faux quand home liste une chose qui appartient à son contenant.
 
@@ -51,7 +56,7 @@ def _counts_alone(path: Path, known: dict[Path, Item]) -> bool:
     item = known[path]
     if item.source != "home":
         return True
-    holders = [known[parent] for parent in path.parents if parent in known]
+    holders = list(_holders(path, known))
     if item.category == "large-file" and holders:
         return False
     return all(holder.source == "home" for holder in holders)
@@ -81,7 +86,9 @@ def _size_by(
     Un élément rangé dans un autre est retiré de la part de son contenant.
     """
     sizes = Counter({group(item): 0 for item in items})
-    located: dict[Path, Item] = {}
+    # Texts, not Path objects: with many items, those take seconds to compare.
+    # Des textes, pas des Path : avec beaucoup d'éléments, ils sont lents à comparer.
+    located: dict[str, Item] = {}
     images: set[str] = set()
     for item in items:
         # Docker lists one line per tag: the same image can come back.
@@ -90,8 +97,8 @@ def _size_by(
             if item.path in images:
                 continue
             images.add(item.path)
-        path = Path(item.path)
-        if not path.is_absolute():
+        path = os.path.normcase(Path(item.path))
+        if not os.path.isabs(path):
             sizes[group(item)] += item.size or 0
         elif path not in located or located[path].source == "home":
             located[path] = item
@@ -102,7 +109,7 @@ def _size_by(
     for path, item in places.items():
         size = item.size or 0
         sizes[group(item)] += size
-        parent = _nearest_parent(path, places)
+        parent = next(_holders(path, places), None)
         if parent is not None:
             sizes[group(parent)] -= size
     # A folder may change between two scanners: never show a negative size.

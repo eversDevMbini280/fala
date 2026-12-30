@@ -42,6 +42,12 @@ class DeveloperScanner(Scanner):
 
     name = "developer"
 
+    def __init__(self) -> None:
+        """Start without any size measured by another scanner.
+        Démarre sans taille déjà mesurée par un autre scanner.
+        """
+        self.known_sizes: dict[str, int] = {}
+
     def available(self) -> bool:
         """Return whether the user's home directory exists."""
         return Path.home().is_dir()
@@ -49,6 +55,20 @@ class DeveloperScanner(Scanner):
     def scan(self) -> list[ScannedItem]:
         """Return detected developer packages and toolchains."""
         return self._pip_items() + self._npm_items() + self._tool_items()
+
+    def folders(self) -> list[str]:
+        """List the folders to measure, so home can do it while reading.
+        Liste les dossiers à mesurer, pour que home le fasse pendant sa lecture.
+        """
+        packages = [package for package, _ in _npm_packages()]
+        return [str(path) for path in (*packages, *_tool_paths().values())]
+
+    def _size(self, path: Path) -> int:
+        """Use the size home already measured, or measure the folder now.
+        Reprend la taille déjà mesurée par home, ou mesure le dossier maintenant.
+        """
+        known = self.known_sizes.get(str(path))
+        return directory_size(path) if known is None else known
 
     def _pip_items(self) -> list[ScannedItem]:
         """Read package metadata from local Python site-packages."""
@@ -86,64 +106,81 @@ class DeveloperScanner(Scanner):
         return items
 
     def _npm_items(self) -> list[ScannedItem]:
-        """Read package.json files from common global npm roots."""
-        home = Path.home()
-        roots = [
-            Path("/usr/lib/node_modules"),
-            Path("/usr/local/lib/node_modules"),
-            home / ".npm-global/lib/node_modules",
-            home / ".local/lib/node_modules",
+        """Return the packages installed globally with npm.
+        Renvoie les paquets installés globalement avec npm.
+        """
+        return [
+            ScannedItem(
+                name=package.name,
+                path=str(package),
+                size=self._size(package),
+                date=None,
+                source="npm",
+                category="developer-package",
+                version=version,
+                origin="npm global",
+            )
+            for package, version in _npm_packages()
         ]
-        roots += list((home / ".nvm/versions/node").glob("*/lib/node_modules"))
-        items: list[ScannedItem] = []
-        for root in roots:
-            try:
-                entries = list(root.iterdir())
-            except OSError:
-                continue
-            for entry in entries:
-                candidates = list(entry.iterdir()) if entry.name.startswith("@") else [entry]
-                for package in candidates:
-                    metadata = package / "package.json"
-                    try:
-                        data = json.loads(metadata.read_text(encoding="utf-8"))
-                    except (OSError, ValueError):
-                        continue
-                    items.append(
-                        ScannedItem(
-                            name=package.name,
-                            path=str(package),
-                            size=directory_size(package),
-                            date=None,
-                            source="npm",
-                            category="developer-package",
-                            version=str(data.get("version", "")),
-                            origin="npm global",
-                        )
-                    )
-        return items
 
     def _tool_items(self) -> list[ScannedItem]:
         """Inspect well-known toolchains, models and download caches.
         Inspecte les outils, modèles et caches de téléchargement connus.
         """
-        items: list[ScannedItem] = []
-        for name, (relative, category) in TOOLS.items():
-            path = Path.home() / relative
-            if not path.exists():
-                continue
-            items.append(
-                ScannedItem(
-                    name=name,
-                    path=str(path),
-                    size=directory_size(path),
-                    date=None,
-                    source="developer",
-                    category=category,
-                    origin="Installation manuelle",
-                )
+        return [
+            ScannedItem(
+                name=name,
+                path=str(path),
+                size=self._size(path),
+                date=None,
+                source="developer",
+                category=TOOLS[name][1],
+                origin="Installation manuelle",
             )
-        return items
+            for name, path in _tool_paths().items()
+        ]
+
+
+def _tool_paths() -> dict[str, Path]:
+    """Give the folder of each known tool found on this machine.
+    Donne le dossier de chaque outil connu présent sur cette machine.
+    """
+    paths = {name: Path.home() / relative for name, (relative, _) in TOOLS.items()}
+    return {name: path for name, path in paths.items() if path.exists()}
+
+
+def _npm_packages() -> list[tuple[Path, str]]:
+    """Find the global npm packages and their version.
+    Trouve les paquets npm globaux et leur version.
+    """
+    home = Path.home()
+    roots = [
+        Path("/usr/lib/node_modules"),
+        Path("/usr/local/lib/node_modules"),
+        home / ".npm-global/lib/node_modules",
+        home / ".local/lib/node_modules",
+    ]
+    roots += (home / ".nvm/versions/node").glob("*/lib/node_modules")
+    packages: list[tuple[Path, str]] = []
+    for root in roots:
+        for entry in _children(root):
+            for package in _children(entry) if entry.name.startswith("@") else [entry]:
+                try:
+                    text = (package / "package.json").read_text(encoding="utf-8")
+                    packages.append((package, str(json.loads(text).get("version", ""))))
+                except (OSError, ValueError):
+                    continue
+    return packages
+
+
+def _children(folder: Path) -> list[Path]:
+    """List what a folder holds, or nothing when it cannot be read.
+    Liste le contenu d'un dossier, ou rien s'il est illisible.
+    """
+    try:
+        return list(folder.iterdir())
+    except OSError:
+        return []
 
 
 def _pip_package_size(info: Path) -> int:
