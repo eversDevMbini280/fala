@@ -35,10 +35,14 @@ def sleeper() -> Iterator[psutil.Process]:
     """A harmless process of ours, closed at the end.
     Un processus à nous, sans danger, fermé à la fin.
     """
-    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    code = "import time; print('ready', flush=True); time.sleep(60)"
+    child = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)
+    # On macOS, Python restarts itself first: a pause sent then could be lost.
+    # Sous macOS, Python se relance d'abord : une pause envoyée là peut se perdre.
+    child.stdout.readline()
     yield psutil.Process(child.pid)
     child.kill()
-    child.wait(timeout=10)
+    child.communicate(timeout=10)
 
 
 @pytest.fixture
