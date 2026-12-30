@@ -29,10 +29,16 @@ def _migrate_item_columns() -> None:
         "details": "TEXT",
         "card": "TEXT",
     }
-    missing = ((name, column_type) for name, column_type in additions.items() if name not in columns)
+    missing = (
+        (name, column_type)
+        for name, column_type in additions.items()
+        if name not in columns
+    )
     with engine.begin() as connection:
         for name, column_type in missing:
-            connection.execute(text(f"ALTER TABLE items ADD COLUMN {name} {column_type}"))
+            connection.execute(
+                text(f"ALTER TABLE items ADD COLUMN {name} {column_type}")
+            )
 
 
 class Scan(Base):

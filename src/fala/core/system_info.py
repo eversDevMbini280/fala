@@ -16,7 +16,9 @@ def collect_system_info() -> dict[str, object]:
         for path in Path("/var/log/installer").glob("*")
         if path.exists()
     ]
-    installed = datetime.fromtimestamp(min(installer_dates)) if installer_dates else None
+    installed = (
+        datetime.fromtimestamp(min(installer_dates)) if installer_dates else None
+    )
     return {
         "system": system,
         "generated_at": datetime.now(),

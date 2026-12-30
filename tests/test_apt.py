@@ -8,7 +8,9 @@ from pathlib import Path
 from fala.scanners.apt import AptScanner
 
 
-def test_apt_scan_keeps_version_size_and_install_date(monkeypatch, tmp_path: Path) -> None:
+def test_apt_scan_keeps_version_size_and_install_date(
+    monkeypatch, tmp_path: Path
+) -> None:
     """The scanner maps package metadata to one item."""
     log = tmp_path / "dpkg.log"
     log.write_text("2026-10-31 12:34:56 install fala:amd64 1 1\n", encoding="utf-8")

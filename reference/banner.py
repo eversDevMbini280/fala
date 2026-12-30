@@ -1,4 +1,5 @@
 """Bannière de Fala : « Fala » en italique (police figlet « slant relief »), dégradé de couleurs."""
+
 import os
 
 from rich.console import Console
@@ -54,8 +55,10 @@ def build_grid(palette: str = DEFAULT_PALETTE) -> list[list[tuple[str, str | Non
     width = max(len(line) for line in LOGO)
     span = width + len(LOGO)
     return [
-        [(ch, _tint(color_at(stops, (x + y) / span), ch) if ch != " " else None)
-         for x, ch in enumerate(line)]
+        [
+            (ch, _tint(color_at(stops, (x + y) / span), ch) if ch != " " else None)
+            for x, ch in enumerate(line)
+        ]
         for y, line in enumerate(LOGO)
     ]
 

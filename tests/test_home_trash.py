@@ -9,7 +9,9 @@ from fala.scanners.home import HomeScanner
 from fala.scanners.trash import TrashScanner
 
 
-def test_home_scanner_skips_symlinks_and_finds_large_file(tmp_path: Path, monkeypatch) -> None:
+def test_home_scanner_skips_symlinks_and_finds_large_file(
+    tmp_path: Path, monkeypatch
+) -> None:
     """Home scanning ignores links and reports regular files."""
     (tmp_path / "Documents").mkdir()
     (tmp_path / "Documents" / "note.txt").write_bytes(b"hello")
