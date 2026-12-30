@@ -158,6 +158,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         "fr": "{name} (PID {pid}) est en pause\n" r"\[r] reprendre, \[i] ignorer",
         "en": "{name} (PID {pid}) is paused\n" r"\[r] resume, \[i] ignore",
     },
+    "cli.cool.closes_with": {
+        "fr": "Peut aussi se fermer : {names}",
+        "en": "May also close: {names}",
+    },
     "cli.cool.confirm_close": {
         "fr": "Le travail non enregistré sera perdu. Fermer ?",
         "en": "Unsaved work will be lost. Close it?",

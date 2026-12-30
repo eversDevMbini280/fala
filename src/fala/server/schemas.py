@@ -148,6 +148,14 @@ class ProcessOut(BaseModel):
     state: Literal["protected", "paused", "slowed", "normal"]
 
 
+class ProcessChildrenOut(BaseModel):
+    """Programs that may close with a process.
+    Programmes qui peuvent se fermer avec un processus.
+    """
+
+    closes_with: list[str]
+
+
 class ProcessActionIn(BaseModel):
     """What the user asks for, on which process.
     Ce que l'utilisateur demande, et sur quel processus.

@@ -75,9 +75,9 @@ Déjà dans le code :
 3. [x] Trouver les caches : uv, pip, npm, Gradle, navigateurs.
 4. [x] Vrais doublons, par contenu identique (voir « Doublons »).
 5. [x] Une dizaine de fiches : rôle, risque, conséquences (voir « Fiches »).
-6. [ ] `cool`, dans le terminal et sur la page web :
+6. [x] `cool`, dans le terminal et sur la page web :
    - [x] Reprendre un programme mis en pause.
-   - [ ] Prévenir de ce qui va se fermer avant d'arrêter un programme.
+   - [x] Prévenir de ce qui peut se fermer avec un programme, avant de l'arrêter.
 7. [x] Traduire les textes qui n'existaient qu'en français.
 8. [ ] Publier :
    - [x] Finir le README avec son image de démo.

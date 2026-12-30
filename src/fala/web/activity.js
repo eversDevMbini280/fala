@@ -3,7 +3,7 @@
 
 // What the user chose, kept while moving between sections.
 // Ce que l'utilisateur a choisi, gardé d'une section à l'autre.
-const cpu = { threshold: 20, count: 10, asking: null };
+const cpu = { threshold: 20, count: 10, asking: null, closesWith: [] };
 const duplicates = { minSize: 1, rows: PAGE_ROWS, running: false, job: null };
 
 /* ---------- Processor / Processeur ---------- */
@@ -52,18 +52,16 @@ function processRow(process, redraw) {
   if (process.state === "paused") actions.append(run("resume", text.resume));
   if (canCalm) {
     if (process.state === "normal") actions.append(run("slow", text.slow));
-    actions.append(run("pause", text.pause), button(text.quit, () => {
-      cpu.asking = process.pid;
-      redraw();
-      section.querySelector(".confirm button").focus();
-    }, "button button--danger"));
+    actions.append(run("pause", text.pause), button(text.quit, () => askToQuit(process, redraw), "button button--danger"));
   }
   const row = build("div", "process",
     build("span", "process__name", process.name, build("span", "muted", ` PID ${process.pid}`)),
     track(process.cpu), build("span", "size", formatPercent(process.cpu)), actions);
   if (canCalm && cpu.asking === process.pid) {
+    const warning = [fill(text.confirmQuit, { name: process.name })];
+    if (cpu.closesWith.length) warning.push(fill(text.closesWith, { names: cpu.closesWith.join(", ") }));
     row.append(build("div", "confirm",
-      build("p", "", fill(text.confirmQuit, { name: process.name })),
+      build("p", "", warning.join(" ")),
       button(text.cancel, () => {
         cpu.asking = null;
         redraw();
@@ -71,6 +69,20 @@ function processRow(process, redraw) {
       run("close", fill(text.quitName, { name: process.name }), "button button--danger")));
   }
   return row;
+}
+
+/** Read what may close with a process, then ask for the user's agreement.
+ *  Lit ce qui peut se fermer avec un processus, puis demande l'accord. */
+async function askToQuit(process, redraw) {
+  try {
+    const { closes_with: names } = await api(`/processes/${process.pid}/children?started=${process.started}`);
+    if (currentTab !== "cpu") return;
+    Object.assign(cpu, { asking: process.pid, closesWith: names });
+    redraw();
+    section.querySelector(".confirm button")?.focus();
+  } catch (error) {
+    say(error.message, true);
+  }
 }
 
 /** Act on the process the user chose, then measure again.

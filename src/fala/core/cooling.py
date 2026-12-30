@@ -3,6 +3,7 @@ Trouve les processus qui font chauffer le PC, et les calme sans rien casser.
 """
 
 import time
+from collections import Counter
 from dataclasses import dataclass
 
 import psutil
@@ -151,19 +152,47 @@ def close(proc: psutil.Process) -> None:
     proc.terminate()
 
 
+def closes_with(proc: psutil.Process, limit: int = 5) -> list[str]:
+    """Name the programs this one started, such as ``node (3)``.
+    Nomme les programmes lancés par celui-ci, comme ``node (3)``.
+
+    They may close with it, or keep running alone: nobody can know before.
+    Ils peuvent se fermer avec lui, ou continuer seuls : on ne le sait pas d'avance.
+    """
+    names: Counter[str] = Counter()
+    for child in proc.children(recursive=True):
+        try:
+            names[child.name()] += 1
+        except psutil.Error:
+            continue  # fermé entre-temps
+    shown = [
+        f"{name} ({count})" if count > 1 else name
+        for name, count in names.most_common(limit)
+    ]
+    return [*shown, "…"] if len(names) > limit else shown
+
+
 ACTIONS = {"slow": lower_priority, "pause": pause, "resume": resume, "close": close}
 
 
-def act(pid: int, started: float, action: str, browser: set[int]) -> None:
-    """Run one action on the process the user saw, or refuse.
-    Lance une action sur le processus vu par l'utilisateur, ou refuse.
+def find(pid: int, started: float) -> psutil.Process:
+    """Find the process the user saw, never another one.
+    Retrouve le processus vu par l'utilisateur, jamais un autre.
 
     The system reuses numbers: the start time proves it is the same process.
     Le système réutilise les numéros : l'heure de départ prouve que c'est le même.
     """
     proc = psutil.Process(pid)
-    if abs(proc.create_time() - started) > 1:
+    if not abs(proc.create_time() - started) <= 1:  # refuse aussi « nan »
         raise psutil.NoSuchProcess(pid)
+    return proc
+
+
+def act(pid: int, started: float, action: str, browser: set[int]) -> None:
+    """Run one action on the process the user saw, or refuse.
+    Lance une action sur le processus vu par l'utilisateur, ou refuse.
+    """
+    proc = find(pid, started)
     if is_protected(proc, browser):
         raise PermissionError(pid)
     ACTIONS[action](proc)

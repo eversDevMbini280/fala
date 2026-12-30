@@ -69,6 +69,7 @@ const TEXTS = {
     quitName: "Fermer {name}",
     cancel: "Annuler",
     confirmQuit: "Le travail non enregistré dans {name} sera perdu.",
+    closesWith: "Peut aussi se fermer : {names}.",
     processStates: { protected: "Protégé", paused: "En pause", slowed: "Ralenti", normal: "Calme" },
     protectedAbout: "Fala, le système, un autre utilisateur ou ton navigateur : on n'y touche pas.",
     told: {
@@ -194,6 +195,7 @@ const TEXTS = {
     quitName: "Close {name}",
     cancel: "Cancel",
     confirmQuit: "Unsaved work in {name} will be lost.",
+    closesWith: "May also close: {names}.",
     processStates: { protected: "Protected", paused: "Paused", slowed: "Slowed down", normal: "Calm" },
     protectedAbout: "Fala, the system, another user or your browser: we leave it alone.",
     told: {

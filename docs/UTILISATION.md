@@ -69,8 +69,9 @@ uv run fala cool --threshold 95
 `top` affiche la température quand elle est disponible et les processus les
 plus actifs. `cool` protège Fala, son terminal, les processus système et les
 processus appartenant à un autre utilisateur. Fermer un processus peut perdre
-du travail non enregistré ; une confirmation est demandée. Si un processus est en
-pause, `cool` propose d'abord de le reprendre.
+du travail non enregistré ; une confirmation est demandée. Avant, Fala nomme les
+programmes lancés par ce processus : ils peuvent se fermer avec lui, ou continuer
+seuls. Si un processus est en pause, `cool` propose d'abord de le reprendre.
 
 ## Interface web locale
 
@@ -96,7 +97,8 @@ Tout ce que fait le terminal se fait aussi dans la page :
 | `--lang` | choix de la langue, en haut |
 
 Fala refuse d'agir sur lui-même, sur le système, sur les processus d'un autre utilisateur et
-sur le navigateur qui affiche la page. Fermer demande toujours une confirmation.
+sur le navigateur qui affiche la page. Fermer demande toujours une confirmation, et montre
+ce qui peut se fermer avec le programme.
 
 ## Langue
 

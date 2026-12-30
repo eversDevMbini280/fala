@@ -15,7 +15,7 @@ from typer.testing import CliRunner
 
 from fala.cli.main import app as cli
 from fala.core import cooling
-from fala.core.cooling import browser_pids, is_protected, top_processes
+from fala.core.cooling import browser_pids, closes_with, is_protected, top_processes
 from fala.server.main import app
 from fala.server.security import TOKEN
 
@@ -39,6 +39,30 @@ def sleeper() -> Iterator[psutil.Process]:
     yield psutil.Process(child.pid)
     child.kill()
     child.wait(timeout=10)
+
+
+@pytest.fixture
+def family() -> Iterator[psutil.Process]:
+    """A process that started two others, all closed at the end.
+    Un processus qui en a lancé deux autres, tous fermés à la fin.
+    """
+    code = (
+        "import subprocess, sys, time;"
+        "nap = [sys.executable, '-c', 'import time; time.sleep(60)'];"
+        "subprocess.Popen(nap); subprocess.Popen(nap);"
+        "print('ready', flush=True); time.sleep(60)"
+    )
+    parent = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)
+    parent.stdout.readline()
+    everyone = [
+        *psutil.Process(parent.pid).children(recursive=True),
+        psutil.Process(parent.pid),
+    ]
+    yield everyone[-1]
+    for proc in everyone:
+        if proc.is_running():
+            proc.kill()
+    parent.communicate(timeout=10)
 
 
 def _ask(client: TestClient, proc: psutil.Process, action: str, shift: float = 0):
@@ -169,3 +193,80 @@ def test_terminal_offers_to_resume(monkeypatch, sleeper) -> None:
 
     assert "[r] reprendre" in shown
     assert not cooling.is_paused(sleeper)
+
+
+class _Child:
+    """A child process that only has a name.
+    Un processus enfant qui n'a qu'un nom.
+    """
+
+    def __init__(self, name: str) -> None:
+        self._name = name
+
+    def name(self) -> str:
+        """Give the name, or fail like a process that just ended.
+        Donne le nom, ou échoue comme un processus qui vient de finir.
+        """
+        if self._name == "gone":
+            raise psutil.NoSuchProcess(1)
+        return self._name
+
+
+class _Parent:
+    """A process whose children are known.
+    Un processus dont les enfants sont connus.
+    """
+
+    def __init__(self, *names: str) -> None:
+        self._names = names
+
+    def children(self, recursive: bool) -> list[_Child]:
+        """Give every descendant.
+        Donne tous les descendants.
+        """
+        assert recursive
+        return [_Child(name) for name in self._names]
+
+
+def test_warning_groups_names_and_stays_short() -> None:
+    """Same names are counted, ended ones skipped, a long list is cut.
+    Les mêmes noms sont comptés, les finis ignorés, une longue liste est coupée.
+    """
+    assert closes_with(_Parent()) == []
+    assert closes_with(_Parent("node", "gone", "esbuild", "node")) == [
+        "node (2)",
+        "esbuild",
+    ]
+    assert closes_with(_Parent("a", "b", "c"), limit=2) == ["a", "b", "…"]
+
+
+def test_page_reads_what_may_close(client: TestClient, family) -> None:
+    """The list is for the process the user saw, and needs the token.
+    La liste concerne le processus vu par l'utilisateur, et demande le jeton.
+    """
+    url = f"/api/processes/{family.pid}/children?started="
+    started = family.create_time()
+    stranger = TestClient(app, base_url="http://127.0.0.1")
+
+    names = client.get(f"{url}{started}").json()["closes_with"]
+
+    assert names == closes_with(family)
+    assert "python" in names[0].lower()
+    assert client.get(f"{url}{started - 60}").status_code == 404
+    assert client.get(f"{url}nan").status_code == 404
+    assert stranger.get(f"{url}{started}").status_code == 401
+
+
+def test_terminal_warns_before_closing(monkeypatch, family) -> None:
+    """The user reads what may close, says no, and nothing closes.
+    L'utilisateur lit ce qui peut se fermer, dit non, et rien ne se ferme.
+    """
+    hog = cooling.Hog(family.pid, "family", 90, family)
+    monkeypatch.setattr(cooling, "paused_processes", list)
+    monkeypatch.setattr(cooling, "top_processes", lambda count: [hog])
+
+    shown = CliRunner().invoke(cli, ["--lang", "fr", "cool"], input="f\nn\n").output
+
+    assert "Peut aussi se fermer" in shown
+    assert closes_with(family)[0] in shown
+    assert family.is_running()

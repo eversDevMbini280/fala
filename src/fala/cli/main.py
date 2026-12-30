@@ -21,6 +21,8 @@ from fala.i18n import MESSAGES, resolve_lang, source_name, t
 from fala.scanners.base import UNIDENTIFIED
 
 if TYPE_CHECKING:
+    import psutil
+
     from fala.core.models import Item
 
 # --help is read before the language is chosen, so it shows both.
@@ -202,6 +204,20 @@ def run_top(count: int = 10) -> None:
     console.print(table)
 
 
+def _confirm_close(proc: psutil.Process, lang: str) -> bool:
+    """Say what may close with this process, then ask.
+    Dit ce qui peut se fermer avec ce processus, puis demande.
+    """
+    from rich.markup import escape
+
+    from fala.core.cooling import closes_with
+
+    if names := closes_with(proc):
+        text = t("cli.cool.closes_with", lang, names=escape(", ".join(names)))
+        console.print(text)
+    return typer.confirm(t("cli.cool.confirm_close", lang))
+
+
 def run_cool(threshold: int = 20) -> None:
     """Offer to calm the processes that heat the PC.
     Propose de calmer les processus qui font chauffer le PC.
@@ -245,7 +261,7 @@ def run_cool(threshold: int = 20) -> None:
                 cooling.lower_priority(hog.proc)
             elif choice == "p":
                 cooling.pause(hog.proc)
-            elif choice == "f" and typer.confirm(t("cli.cool.confirm_close", lang)):
+            elif choice == "f" and _confirm_close(hog.proc, lang):
                 cooling.close(hog.proc)
         except psutil.Error as exc:
             console.print(t("cli.cool.failed", lang, error=exc))

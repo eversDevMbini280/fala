@@ -2,6 +2,8 @@
 Routes de l'API, montées sous /api.
 """
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Annotated
 
 import psutil
@@ -27,6 +29,7 @@ from .schemas import (
     ItemOut,
     ProcessActionIn,
     ProcessActionOut,
+    ProcessChildrenOut,
     ProcessOut,
     ReportOut,
     ScanStartedOut,
@@ -227,6 +230,33 @@ def cpu(request: Request, count: Annotated[int, Query(ge=1, le=50)] = 10) -> Cpu
     return CpuOut(temperature=cooling.cpu_temperature(), processes=processes)
 
 
+@contextmanager
+def _process_errors(request: Request) -> Iterator[None]:
+    """Turn a refused process into a clear answer.
+    Transforme un processus refusé en réponse claire.
+    """
+    lang = resolve_lang(request.headers.get("x-fala-lang"))
+    try:
+        yield
+    except psutil.NoSuchProcess as exc:
+        raise HTTPException(404, t("error.process_gone", lang)) from exc
+    except PermissionError as exc:
+        raise HTTPException(403, t("error.process_protected", lang)) from exc
+    except psutil.Error as exc:
+        raise HTTPException(403, t("error.process_refused", lang)) from exc
+
+
+@router.get("/processes/{pid}/children", response_model=ProcessChildrenOut)
+def process_children(pid: int, started: float, request: Request) -> ProcessChildrenOut:
+    """Name what may close with a process, read just before the user agrees.
+    Nomme ce qui peut se fermer avec un processus, lu juste avant l'accord.
+    """
+    with _process_errors(request):
+        return ProcessChildrenOut(
+            closes_with=cooling.closes_with(cooling.find(pid, started))
+        )
+
+
 @router.post("/processes/{pid}", response_model=ProcessActionOut)
 def act_on_process(
     pid: int, asked: ProcessActionIn, request: Request
@@ -234,13 +264,6 @@ def act_on_process(
     """Slow down, pause, resume or close the process the user chose.
     Ralentit, met en pause, relance ou ferme le processus choisi.
     """
-    lang = resolve_lang(request.headers.get("x-fala-lang"))
-    try:
+    with _process_errors(request):
         cooling.act(pid, asked.started, asked.action, _browser(request))
-    except psutil.NoSuchProcess as exc:
-        raise HTTPException(404, t("error.process_gone", lang)) from exc
-    except PermissionError as exc:
-        raise HTTPException(403, t("error.process_protected", lang)) from exc
-    except psutil.Error as exc:
-        raise HTTPException(403, t("error.process_refused", lang)) from exc
     return ProcessActionOut(pid=pid, action=asked.action)
