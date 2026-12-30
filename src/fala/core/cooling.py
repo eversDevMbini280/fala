@@ -63,9 +63,9 @@ def _own_pids() -> set[int]:
     return {me.pid, *(parent.pid for parent in me.parents())}
 
 
-def browser_pids(port: int, server_port: int) -> set[int]:
-    """Processes of the browser that called the server from this port.
-    Processus du navigateur qui a appelé le serveur depuis ce port.
+def browser_pids(client: tuple[str, int], server: tuple[str, int]) -> set[int]:
+    """Processes of the browser that called the server from this address and port.
+    Processus du navigateur qui a appelé le serveur depuis cette adresse et ce port.
 
     Both ends count: another program may use the same port to go elsewhere.
     Les deux bouts comptent : un autre programme peut avoir le même port, vers ailleurs.
@@ -76,11 +76,11 @@ def browser_pids(port: int, server_port: int) -> set[int]:
     for proc in psutil.process_iter():
         try:
             ends = [
-                (link.laddr.port, link.raddr.port)
+                (tuple(link.laddr), tuple(link.raddr))
                 for link in proc.net_connections("tcp")
                 if link.raddr
             ]
-            if (port, server_port) not in ends:
+            if (client, server) not in ends:
                 continue
             program = proc.exe()
             while (parent := proc.parent()) and parent.exe() == program:

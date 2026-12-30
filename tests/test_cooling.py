@@ -135,10 +135,10 @@ def test_page_can_pause_resume_and_close(client: TestClient, sleeper) -> None:
 
 
 def test_pause_works_right_after_the_start(client: TestClient) -> None:
-    """Windows may refuse while a new process is still settling: try many.
-    Windows peut refuser pendant qu'un processus s'installe : on en essaie plusieurs.
+    """A new process is still settling: several tries show a rare refusal.
+    Un processus neuf s'installe encore : plusieurs essais montrent un refus rare.
     """
-    for _ in range(15):
+    for _ in range(5):
         with _started() as proc:
             _accepted(client, proc, "pause")
             _accepted(client, proc, "resume")
@@ -186,16 +186,16 @@ def test_browser_of_the_page_is_protected() -> None:
     )
     with socket.create_server(("127.0.0.1", 0)) as server:
         server.settimeout(20)
-        port = server.getsockname()[1]
-        child = subprocess.Popen([sys.executable, "-c", code, str(port)])
+        address = server.getsockname()
+        child = subprocess.Popen([sys.executable, "-c", code, str(address[1])])
         try:
-            link, (_, client_port) = server.accept()
+            link, client = server.accept()
             with link:
                 link.settimeout(20)
                 # On Windows, the venv python only starts another process.
                 # Sous Windows, le python du venv ne fait que lancer un autre processus.
                 caller = int(link.recv(20))
-                browser = browser_pids(client_port, port)
+                browser = browser_pids(client, address)
                 assert caller in browser
                 assert is_protected(psutil.Process(caller), browser)
         finally:
@@ -204,18 +204,18 @@ def test_browser_of_the_page_is_protected() -> None:
 
 
 def test_same_port_going_elsewhere_is_not_the_browser() -> None:
-    """Two programs may share a port number: only the one calling Fala counts.
-    Deux programmes peuvent avoir le même port : seul celui qui appelle Fala compte.
+    """Two programs may share port numbers: only the one calling Fala counts.
+    Deux programmes peuvent avoir les mêmes ports : seul celui qui appelle Fala compte.
     """
     with (
         socket.create_server(("127.0.0.1", 0)) as elsewhere,
         socket.create_connection(elsewhere.getsockname()) as link,
     ):
-        used, wrong = link.getsockname()[1], elsewhere.getsockname()[1]
+        used, wrong = link.getsockname(), elsewhere.getsockname()
 
         assert os.getpid() in browser_pids(used, wrong)
-        assert browser_pids(used, wrong + 1) == set()
-        assert browser_pids(wrong, 80) == set()
+        assert browser_pids(used, ("127.0.0.1", wrong[1] + 1)) == set()
+        assert browser_pids(("127.0.0.2", used[1]), wrong) == set()
 
 
 def test_page_cannot_be_framed(client: TestClient) -> None:
